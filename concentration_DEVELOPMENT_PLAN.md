@@ -165,8 +165,10 @@ flowchart LR
 ### Technology and hosting
 
 - Realtime: Socket.IO through a NestJS WebSocket gateway.
-- Database: MongoDB Atlas M0 (free tier). Atlas supports transactions, which keep
-  prize decrements and awards atomic; tests use an in-memory replica set.
+- Database: MongoDB Atlas M0 (free tier). Each room, including its prize
+  inventory and awards, is one document, so every accepted transition is a
+  single atomic, version-checked write; no multi-document transactions needed.
+  Without `MONGODB_URI`, development falls back to in-memory storage.
 - Backups: M0 has no automated backups, so provide a manual export script and
   document how to run it before each family game.
 - Hosting: one Heroku Basic dyno, which does not sleep and supports WebSockets.
@@ -224,14 +226,14 @@ Acceptance: separate devices share one board, and inactive players cannot act.
 ### 4. Implement administrator tools and storage
 
 - [x] Select the database and asset-storage approach (Atlas M0; bundled assets).
-- [ ] Persist rooms, rounds, sessions, events, room prize/modifier lists, and awards.
-- [ ] Load bundled puzzles, answers, and default prizes/modifiers from code.
-- [ ] Build puzzle selection, pair arrangement, prize inventory, big-prize, and
+- [x] Persist rooms, rounds, sessions, events, room prize/modifier lists, and awards.
+- [x] Load bundled puzzles, answers, and default prizes/modifiers from code.
+- [x] Build puzzle selection, pair arrangement, prize inventory, big-prize, and
   modifier editors.
-- [ ] Validate configuration before a round begins.
-- [ ] Add pause/resume, skip, timer controls, and logged answer overrides.
-- [ ] Restore recoverable room state after server restart.
-- [ ] Delete rooms after 30 days of inactivity (for example, with a TTL index).
+- [x] Validate configuration before a round begins.
+- [x] Add pause/resume, skip, timer controls, and logged answer overrides.
+- [x] Restore recoverable room state after server restart.
+- [x] Delete rooms after 30 days of inactivity (for example, with a TTL index).
 
 Acceptance: an administrator can configure and run a complete game without
 editing source code (except to add puzzles), and saved games survive restart.

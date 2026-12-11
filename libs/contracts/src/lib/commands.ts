@@ -10,6 +10,11 @@ export interface PrizeInput {
   name: string;
   description?: string;
   quantity: number;
+  /**
+   * The quantity the editor started from. When present, the change is applied
+   * relative to the current quantity so concurrent awards are not undone.
+   */
+  previousQuantity?: number;
 }
 
 export interface BigPrizeInput {

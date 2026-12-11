@@ -301,6 +301,18 @@ describe('prizes', () => {
   });
 });
 
+describe('prize editing', () => {
+  it('applies quantity edits relative to awards made while editing', () => {
+    const { ctx, state: start } = setup();
+    const prizes = start.config.prizes.map((p) => ({ ...p, quantity: p.quantity + 1, previousQuantity: p.quantity }));
+    let state = start;
+    state.config.prizes = [{ ...state.config.prizes[0], quantity: 1 }];
+    state = matchPair(state, ctx); // awards the only remaining unit of prize 0
+    state = ok(applyAdminCommand(state, ADMIN, { type: 'configure', config: { prizes: [prizes[0]] } }, ctx));
+    expect(state.config.prizes[0].quantity).toBe(1);
+  });
+});
+
 describe('connections and pausing', () => {
   it('skips disconnected players', () => {
     const { ctx, state: start } = setup();

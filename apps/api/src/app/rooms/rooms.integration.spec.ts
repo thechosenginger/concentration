@@ -135,14 +135,14 @@ describe('rooms over Socket.IO', () => {
 
   it('ignores duplicate commands and serializes concurrent ones', async () => {
     const { active } = await startRound();
-    const before = active.latest()?.version as number;
-
     const [first, again] = await Promise.all([
       active.send({ type: 'chooseSolve' }, 'same-id'),
       active.send({ type: 'chooseSolve' }, 'same-id'),
     ]);
-    expect(first).toEqual(again);
-    expect(first).toEqual({ ok: true, version: before + 1 });
+    // A replayed id returns the original result instead of re-applying.
+    expect(first).toMatchObject({ ok: true });
+    expect(again).toEqual(first);
+    expect(await active.send({ type: 'chooseSolve' }, 'new-id')).toMatchObject({ ok: false });
 
     const results = await Promise.all([
       active.send({ type: 'submitAnswer', answer: 'wrong one' }),

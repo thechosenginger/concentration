@@ -148,14 +148,21 @@ function applyConfig(
 
   if (input.prizes) {
     if (!Array.isArray(input.prizes)) fail('Prizes must be a list.');
-    const existing = new Set(config.prizes.map((p) => p.id));
+    const existing = new Map(config.prizes.map((p) => [p.id, p]));
     config.prizes = input.prizes.map((prize) => {
-      const quantity = prize.quantity;
-      if (!Number.isInteger(quantity) || quantity < 0 || quantity > 999) {
+      const validQuantity = (value: unknown) =>
+        Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 999;
+      if (!validQuantity(prize.quantity) ||
+        (prize.previousQuantity !== undefined && !validQuantity(prize.previousQuantity))) {
         fail('Prize quantities must be whole numbers from 0 to 999.');
       }
+      const current = prize.id ? existing.get(prize.id) : undefined;
+      const quantity =
+        current && prize.previousQuantity !== undefined
+          ? Math.max(0, current.quantity + prize.quantity - prize.previousQuantity)
+          : prize.quantity;
       return {
-        id: prize.id && existing.has(prize.id) ? prize.id : ctx.newId(),
+        id: current ? current.id : ctx.newId(),
         name: cleanText(prize.name, 'Prize name', MAX_PRIZE_NAME_LENGTH),
         description: cleanOptional(prize.description, 'Prize description', 200),
         quantity,
@@ -497,8 +504,10 @@ function finishRound(state: GameState, ctx: EngineContext) {
   round.message = null;
   round.selections = [];
   state.paused = null;
-  // The next round gets a fresh random board and mystery position.
+  // The next round gets a fresh board, mystery position, and puzzle.
   state.config.layout = randomLayout(ctx.random);
+  const others = PUZZLES.filter((p) => p.id !== round.puzzleId);
+  if (others.length) state.config.puzzleId = pick(ctx.random, others).id;
 }
 
 function dismissMessage(state: GameState, ctx: EngineContext) {

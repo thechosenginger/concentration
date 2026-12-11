@@ -8,6 +8,13 @@ module.exports = {
   },
   devServer: {
     port: 3000,
+    proxy: [
+      {
+        context: ['/api', '/socket.io'],
+        target: 'http://localhost:3001',
+        ws: true,
+      },
+    ],
     historyApiFallback: {
       index: '/index.html',
       disableDotRule: true,
