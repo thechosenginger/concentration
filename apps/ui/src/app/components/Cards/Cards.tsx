@@ -20,6 +20,19 @@ export default function Cards() {
 
   const prizes = ['Gift Card', 'Cash', 'Gift', 'Lotto Ticket'];
 
+  // monetary value of each puzzle and solve
+  // $25-40
+    // 2 $10 gift cards
+    // 1 $5 gift card
+    // 1 $25 cash low amt is $2
+    // 1 Lotto ticket
+      // $1
+      // $2
+      // $5
+      // $10
+      // $25
+
+
   const handleWin = () => {
     // Ramdomly select a prize
     const randomPrize = prizes[Math.floor(Math.random() * prizes.length)];
