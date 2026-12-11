@@ -1,0 +1,356 @@
+import {
+  MESSAGE_AUTO_DISMISS_MS,
+  PICK_MS,
+  RESOLVE_PAIR_MS,
+  SOLVE_MS,
+  normalizeAnswer,
+} from '@concentration/contracts';
+import { findPuzzle } from './catalog';
+import {
+  addPlayer,
+  applyAdminCommand,
+  applyPlayerCommand,
+  applyTimeout,
+  createGame,
+  nextDeadline,
+  setConnected,
+} from './game';
+import { projectView } from './projection';
+import { Actor, EngineContext, EngineResult, GameState } from './types';
+
+const ADMIN: Actor = { playerId: null, isAdmin: true };
+
+function makeCtx(): EngineContext & { advance: (ms: number) => void } {
+  let id = 0;
+  let seed = 42;
+  const ctx = {
+    now: 1_000_000,
+    random: () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    },
+    newId: () => `id-${++id}`,
+    advance: (ms: number) => {
+      ctx.now += ms;
+    },
+  };
+  return ctx;
+}
+
+function ok(result: EngineResult): GameState {
+  if (!result.ok) throw new Error(`Expected success: ${result.error}`);
+  return result.state;
+}
+
+function error(result: EngineResult): string {
+  if (result.ok) throw new Error('Expected failure');
+  return result.error;
+}
+
+function setup(playerCount = 3) {
+  const ctx = makeCtx();
+  let state = createGame('ROOM01', ctx);
+  const ids: string[] = [];
+  for (let i = 0; i < playerCount; i++) {
+    const result = addPlayer(state, `Player ${i + 1}`, ctx);
+    state = ok(result);
+    ids.push(result.playerId as string);
+    state = ok(setConnected(state, ids[i], true, ctx));
+  }
+  state = ok(applyAdminCommand(state, ADMIN, { type: 'startRound' }, ctx));
+  return { ctx, state, ids };
+}
+
+const actor = (playerId: string | null): Actor => ({ playerId, isAdmin: false });
+const active = (state: GameState) => state.round?.activePlayerId as string;
+
+function play(state: GameState, ctx: EngineContext, command: Parameters<typeof applyPlayerCommand>[2]) {
+  return applyPlayerCommand(state, actor(active(state)), command, ctx);
+}
+
+/** 1-based square numbers for a matching pair, a non-matching pair, and the mystery. */
+function squares(state: GameState) {
+  const cards = state.round?.squares ?? [];
+  const covered = cards
+    .map((s, i) => ({ ...s, n: i + 1 }))
+    .filter((s) => !s.revealed && s.cardId);
+  const first = covered[0];
+  const match = covered.find((s) => s.n !== first.n && s.cardId === first.cardId);
+  const mismatch = covered.find((s) => s.cardId !== first.cardId);
+  const mystery = cards.findIndex((s) => s.cardId === null) + 1;
+  return { first: first.n, match: match?.n, mismatch: mismatch?.n, mystery };
+}
+
+function timeout(state: GameState, ctx: ReturnType<typeof makeCtx>, ms: number) {
+  ctx.advance(ms);
+  return applyTimeout(state, ctx).state;
+}
+
+function matchPair(state: GameState, ctx: ReturnType<typeof makeCtx>) {
+  const { first, match } = squares(state);
+  state = ok(play(state, ctx, { type: 'selectSquare', square: first }));
+  state = ok(play(state, ctx, { type: 'selectSquare', square: match as number }));
+  return timeout(state, ctx, RESOLVE_PAIR_MS);
+}
+
+describe('round setup', () => {
+  it('requires two connected players and a valid configuration', () => {
+    const ctx = makeCtx();
+    let state = createGame('ROOM01', ctx);
+    const added = addPlayer(state, 'Solo', ctx);
+    state = ok(setConnected(ok(added), added.playerId as string, true, ctx));
+    expect(error(applyAdminCommand(state, ADMIN, { type: 'startRound' }, ctx))).toMatch(/two connected/);
+
+    const noModifiers = ok(applyAdminCommand(state, ADMIN, { type: 'configure', config: { modifiers: [] } }, ctx));
+    expect(error(applyAdminCommand(noModifiers, ADMIN, { type: 'startRound' }, ctx))).toMatch(/modifier/);
+  });
+
+  it('rejects duplicate nicknames and lets late arrivals wait for the next round', () => {
+    const { ctx, state } = setup(2);
+    expect(error(addPlayer(state, '  player 1 ', ctx))).toMatch(/taken/);
+
+    const late = addPlayer(state, 'Late', ctx);
+    const lateState = ok(late);
+    expect(lateState.players.find((p) => p.id === late.playerId)?.waiting).toBe(true);
+    expect(lateState.round?.turnOrder).not.toContain(late.playerId);
+  });
+
+  it('only lets the administrator move pairs, never the mystery square', () => {
+    const ctx = makeCtx();
+    const state = createGame('ROOM01', ctx);
+    const layout = [...state.config.layout];
+    const mystery = layout.indexOf(null);
+    const other = mystery === 0 ? 1 : 0;
+    const moved = [...layout];
+    [moved[mystery], moved[other]] = [moved[other], moved[mystery]];
+    expect(error(applyAdminCommand(state, ADMIN, { type: 'configure', config: { layout: moved } }, ctx))).toMatch(/mystery/);
+    expect(error(applyAdminCommand(state, actor('x'), { type: 'shuffleLayout' }, ctx))).toMatch(/Administrator/);
+  });
+});
+
+describe('turns', () => {
+  it('awards a prize on a match, then gives the same player a fresh decision timer', () => {
+    const { ctx, state: start } = setup();
+    const player = active(start);
+    const prizesBefore = start.config.prizes.reduce((sum, p) => sum + p.quantity, 0);
+
+    let state = matchPair(start, ctx);
+    expect(state.round?.phase).toBe('prizeMessage');
+    expect(state.awards).toHaveLength(1);
+    expect(state.awards[0]).toMatchObject({ playerId: player, kind: 'match' });
+    expect(state.config.prizes.reduce((sum, p) => sum + p.quantity, 0)).toBe(prizesBefore - 1);
+
+    state = ok(play(state, ctx, { type: 'dismissMessage' }));
+    expect(active(state)).toBe(player);
+    expect(state.round?.phase).toBe('picking');
+    expect(nextDeadline(state)).toBe(ctx.now + PICK_MS);
+  });
+
+  it('hides a mismatched pair and advances the turn', () => {
+    const { ctx, state: start } = setup();
+    const { first, mismatch } = squares(start);
+    let state = ok(play(start, ctx, { type: 'selectSquare', square: first }));
+    state = ok(play(state, ctx, { type: 'selectSquare', square: mismatch as number }));
+
+    const third = squares(state).match as number;
+    expect(error(play(state, ctx, { type: 'selectSquare', square: third }))).toMatch(/right now/);
+
+    state = timeout(state, ctx, RESOLVE_PAIR_MS);
+    expect(active(state)).toBe(start.round?.turnOrder[1]);
+    expect(state.round?.squares.every((s) => !s.revealed)).toBe(true);
+    expect(state.round?.lastOutcome).toEqual({ kind: 'mismatch', playerId: active(start) });
+  });
+
+  it('rejects commands from players whose turn it is not', () => {
+    const { ctx, state } = setup();
+    const other = state.round?.turnOrder[1] as string;
+    expect(error(applyPlayerCommand(state, actor(other), { type: 'chooseSolve' }, ctx))).toMatch(/your turn/);
+  });
+
+  it('hides an exposed card and advances when picking time runs out', () => {
+    const { ctx, state: start } = setup();
+    let state = ok(play(start, ctx, { type: 'selectSquare', square: squares(start).first }));
+    ctx.advance(PICK_MS - 1);
+    expect(applyTimeout(state, ctx).changed).toBe(false);
+    state = timeout(state, ctx, 1);
+    expect(state.round?.selections).toEqual([]);
+    expect(active(state)).toBe(start.round?.turnOrder[1]);
+    expect(state.round?.lastOutcome?.kind).toBe('timeout');
+  });
+
+  it('does not mutate the previous state', () => {
+    const { ctx, state } = setup();
+    const snapshot = JSON.stringify(state);
+    play(state, ctx, { type: 'selectSquare', square: squares(state).first });
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+});
+
+describe('mystery square', () => {
+  it('pauses picking time, keeps the first selection, and resumes the remaining time', () => {
+    const { ctx, state: start } = setup();
+    const { first, match, mystery } = squares(start);
+    let state = ok(play(start, ctx, { type: 'selectSquare', square: first }));
+    ctx.advance(5_000);
+    state = ok(play(state, ctx, { type: 'selectSquare', square: mystery }));
+    expect(state.round?.phase).toBe('mysteryMessage');
+    expect(state.round?.message?.kind).toBe('mystery');
+    expect(state.round?.activeModifiers).toHaveLength(1);
+    expect(nextDeadline(state)).toBeNull();
+
+    ctx.advance(60_000);
+    state = ok(play(state, ctx, { type: 'dismissMessage' }));
+    expect(nextDeadline(state)).toBe(ctx.now + PICK_MS - 5_000);
+    expect(state.round?.selections).toEqual([first - 1]);
+
+    state = ok(play(state, ctx, { type: 'selectSquare', square: match as number }));
+    expect(state.round?.phase).toBe('resolving');
+  });
+});
+
+describe('solving', () => {
+  it('requires finishing a started pair before solving', () => {
+    const { ctx, state: start } = setup();
+    const state = ok(play(start, ctx, { type: 'selectSquare', square: squares(start).first }));
+    expect(error(play(state, ctx, { type: 'chooseSolve' }))).toMatch(/pair/);
+  });
+
+  it('ends the turn on a wrong answer without removing earned prizes', () => {
+    const { ctx, state: start } = setup();
+    const player = active(start);
+    let state = matchPair(start, ctx);
+    state = ok(play(state, ctx, { type: 'dismissMessage' }));
+    state = ok(play(state, ctx, { type: 'chooseSolve' }));
+    expect(nextDeadline(state)).toBe(ctx.now + SOLVE_MS);
+
+    state = ok(play(state, ctx, { type: 'submitAnswer', answer: 'not it' }));
+    expect(active(state)).not.toBe(player);
+    expect(state.awards.filter((a) => a.playerId === player)).toHaveLength(1);
+  });
+
+  it('awards the big prize for an accepted answer and ends the round', () => {
+    const { ctx, state: start } = setup();
+    const answer = findPuzzle(start.round?.puzzleId as string)?.answers[0] as string;
+    let state = ok(play(start, ctx, { type: 'chooseSolve' }));
+    state = ok(play(state, ctx, { type: 'submitAnswer', answer: ` ${answer.toUpperCase()}! ` }));
+    expect(state.round?.phase).toBe('finished');
+    expect(state.round?.winnerId).toBe(active(start));
+    expect(state.awards[state.awards.length - 1]).toMatchObject({ kind: 'big', prizeName: state.config.bigPrize.name });
+  });
+
+  it('counts a solving timeout as a wrong answer', () => {
+    const { ctx, state: start } = setup();
+    let state = ok(play(start, ctx, { type: 'chooseSolve' }));
+    state = timeout(state, ctx, SOLVE_MS);
+    expect(active(state)).toBe(start.round?.turnOrder[1]);
+  });
+
+  it('lets the administrator accept a disputed answer', () => {
+    const { ctx, state: start } = setup();
+    const player = active(start);
+    let state = ok(play(start, ctx, { type: 'chooseSolve' }));
+    state = ok(play(state, ctx, { type: 'submitAnswer', answer: 'close enough' }));
+    state = ok(applyAdminCommand(state, ADMIN, { type: 'acceptLastAnswer' }, ctx));
+    expect(state.round?.winnerId).toBe(player);
+    expect(state.log.some((entry) => entry.message.includes('accepted'))).toBe(true);
+  });
+});
+
+describe('endgame', () => {
+  function revealAllNormalSquares(state: GameState) {
+    state.round?.squares.forEach((square) => {
+      if (square.cardId) square.revealed = true;
+    });
+  }
+
+  it('gives the first solving attempt to whoever uncovers the last square', () => {
+    const { ctx, state: start } = setup();
+    let state = structuredClone(start);
+    const { first, match } = squares(state);
+    revealAllNormalSquares(state);
+    state.round?.squares.forEach((square, i) => {
+      if (i === first - 1 || i === (match as number) - 1) square.revealed = false;
+    });
+    const mystery = state.round?.squares.find((s) => s.cardId === null);
+    if (mystery) mystery.revealed = true;
+
+    const player = active(state);
+    state = matchPair(state, ctx);
+    state = ok(play(state, ctx, { type: 'dismissMessage' }));
+    expect(active(state)).toBe(player);
+    expect(state.round).toMatchObject({ phase: 'solving', endgame: true });
+  });
+
+  it('starts the endgame when the mystery square is the last one uncovered', () => {
+    const { ctx, state: start } = setup();
+    let state = structuredClone(start);
+    revealAllNormalSquares(state);
+    state = ok(play(state, ctx, { type: 'selectSquare', square: squares(start).mystery }));
+    state = ok(play(state, ctx, { type: 'dismissMessage' }));
+    expect(state.round).toMatchObject({ phase: 'solving', endgame: true });
+    expect(nextDeadline(state)).toBe(ctx.now + SOLVE_MS);
+  });
+});
+
+describe('prizes', () => {
+  it('awards "no prize left" once the pool is empty', () => {
+    const { ctx, state: start } = setup();
+    let state = ok(applyAdminCommand(start, ADMIN, { type: 'configure', config: { prizes: [] } }, ctx));
+    state = matchPair(state, ctx);
+    expect(state.awards[0]).toMatchObject({ kind: 'none', prizeName: 'No prize left' });
+  });
+});
+
+describe('connections and pausing', () => {
+  it('skips disconnected players', () => {
+    const { ctx, state: start } = setup();
+    const [, second, third] = start.round?.turnOrder as string[];
+    let state = ok(setConnected(start, second, false, ctx));
+    state = ok(play(state, ctx, { type: 'chooseSolve' }));
+    state = ok(play(state, ctx, { type: 'submitAnswer', answer: 'nope' }));
+    expect(active(state)).toBe(third);
+  });
+
+  it('auto-pauses below two connected players and resumes only when the administrator says so', () => {
+    const { ctx, state: start } = setup(2);
+    const other = start.round?.turnOrder[1] as string;
+    ctx.advance(5_000);
+    let state = ok(setConnected(start, other, false, ctx));
+    expect(state.paused).toBe('notEnoughPlayers');
+    expect(nextDeadline(state)).toBeNull();
+    expect(error(applyAdminCommand(state, ADMIN, { type: 'resume' }, ctx))).toMatch(/two players/);
+
+    state = ok(setConnected(state, other, true, ctx));
+    expect(state.paused).toBe('notEnoughPlayers');
+    ctx.advance(60_000);
+    state = ok(applyAdminCommand(state, ADMIN, { type: 'resume' }, ctx));
+    expect(nextDeadline(state)).toBe(ctx.now + PICK_MS - 5_000);
+  });
+
+  it('auto-dismisses a message when the active player disconnects', () => {
+    const { ctx, state: start } = setup();
+    let state = matchPair(start, ctx);
+    state = ok(setConnected(state, active(state), false, ctx));
+    expect(nextDeadline(state)).toBe(ctx.now + MESSAGE_AUTO_DISMISS_MS);
+    state = timeout(state, ctx, MESSAGE_AUTO_DISMISS_MS);
+    expect(state.round?.phase).toBe('picking');
+  });
+});
+
+describe('projection', () => {
+  it('never sends covered card identities or answers to players', () => {
+    const { ctx, state: start } = setup();
+    const state = ok(play(start, ctx, { type: 'selectSquare', square: squares(start).first }));
+    const view = projectView(state, { playerId: active(state), isAdmin: false }, 1, ctx.now);
+    const json = JSON.stringify(view);
+    const answers = findPuzzle(state.round?.puzzleId as string)?.answers ?? [];
+
+    expect(view.round?.squares.filter((s) => s.state === 'faceUp')).toHaveLength(1);
+    expect(json).not.toMatch(/"cardId"|"layout"|"answers"/);
+    answers.forEach((answer) => expect(normalizeAnswer(json)).not.toContain(normalizeAnswer(`"${answer}"`)));
+    expect('admin' in view).toBe(false);
+
+    const adminView = projectView(state, ADMIN, 1, ctx.now);
+    expect('admin' in adminView && adminView.admin.roundLayout).toHaveLength(25);
+  });
+});

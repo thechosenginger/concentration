@@ -1,24 +1,24 @@
 // https://eslvault.com/free-printable-rebus-puzzles/
 export const puzzleImages = [
-  { img: '/assets/images/common/Puzzles/3d_movie.png', solution: '3D movie' },
-  { img: '/assets/images/common/Puzzles/Breakfast.png', solution: 'Breakfast' },
+  { img: '/assets/images/common/Puzzles/puzzle-01.png', solution: '3D movie' },
+  { img: '/assets/images/common/Puzzles/puzzle-02.png', solution: 'Breakfast' },
   {
-    img: '/assets/images/common/Puzzles/Broken_heart.png',
+    img: '/assets/images/common/Puzzles/puzzle-03.png',
     solution: 'Broken heart',
   },
-  { img: '/assets/images/common/Puzzles/Downtown.png', solution: 'Downtown' },
-  { img: '/assets/images/common/Puzzles/Eyeshadow.png', solution: 'Eyeshadow' },
-  { img: '/assets/images/common/Puzzles/Forget_it.png', solution: 'Forget it' },
+  { img: '/assets/images/common/Puzzles/puzzle-04.png', solution: 'Downtown' },
+  { img: '/assets/images/common/Puzzles/puzzle-05.png', solution: 'Eyeshadow' },
+  { img: '/assets/images/common/Puzzles/puzzle-06.png', solution: 'Forget it' },
   {
-    img: '/assets/images/common/Puzzles/Middle-aged.png',
+    img: '/assets/images/common/Puzzles/puzzle-07.png',
     solution: 'Middle-aged',
   },
-  { img: '/assets/images/common/Puzzles/Seahorse.png', solution: 'Seahorse' },
-  { img: '/assets/images/common/Puzzles/Teabag.png', solution: 'Teabag' },
+  { img: '/assets/images/common/Puzzles/puzzle-08.png', solution: 'Seahorse' },
+  { img: '/assets/images/common/Puzzles/puzzle-09.png', solution: 'Teabag' },
   {
-    img: '/assets/images/common/Puzzles/Try_to_understand.png',
+    img: '/assets/images/common/Puzzles/puzzle-10.png',
     solution: 'Try to understand',
   },
-  { img: '/assets/images/common/Puzzles/Tuna_fish.png', solution: 'Tuna fish' },
-  { img: '/assets/images/common/Puzzles/Wake_up.png', solution: 'Wake up' },
+  { img: '/assets/images/common/Puzzles/puzzle-11.png', solution: 'Tuna fish' },
+  { img: '/assets/images/common/Puzzles/puzzle-12.png', solution: 'Wake up' },
 ];

@@ -154,6 +154,7 @@ flowchart LR
 - Use separate administrator and player session credentials; a room code alone
   must not grant administrator permissions.
 - Never send hidden card identities or accepted puzzle answers to player clients.
+  Puzzle image files use opaque names (`puzzle-01.png`) so URLs don't reveal answers.
 - Use server deadlines; client countdowns are presentation only.
 - Reject stale or duplicate commands and serialize accepted actions per room.
 - Persist accepted transitions and prize awards before broadcasting results.
@@ -200,12 +201,12 @@ regression coverage.
 
 ### 2. Implement the game engine
 
-- [ ] Implement the 25-square board and mystery placement validation.
-- [ ] Implement player rotation, selection, matching, solving, and round completion.
-- [ ] Implement answer normalization and accepted alternatives.
-- [ ] Implement quantity-limited prize draws and persistent award identities.
-- [ ] Implement timed phases, pause/resume, and stale-timer protection.
-- [ ] Test transitions independently of React and network connections.
+- [x] Implement the 25-square board and mystery placement validation.
+- [x] Implement player rotation, selection, matching, solving, and round completion.
+- [x] Implement answer normalization and accepted alternatives.
+- [x] Implement quantity-limited prize draws and persistent award identities.
+- [x] Implement timed phases, pause/resume, and stale-timer protection.
+- [x] Test transitions independently of React and network connections.
 
 Acceptance: normal play, mystery interruptions, wrong answers, final reveals, and
 resets produce deterministic, valid transitions without duplicate awards.
