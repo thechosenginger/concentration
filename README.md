@@ -1,86 +1,128 @@
-# Concentration
+# Family Concentration
 
-<a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
+A browser-based Concentration game for families playing from different homes.
+Players join a private room with a code and a nickname, match pairs on a
+five-by-five board to win prizes, and solve the rebus puzzle hidden underneath.
+It works on computers, iPads, and phones with no installation.
 
-✨ Your new, shiny [Nx workspace](https://nx.dev) is almost ready ✨.
+See [concentration_DEVELOPMENT_PLAN.md](./concentration_DEVELOPMENT_PLAN.md) for
+the full rules and design decisions.
 
-[Learn more about this workspace setup and its capabilities](https://nx.dev/getting-started/tutorials/react-monorepo-tutorial?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or run `npx nx graph` to visually explore what was created. Now, let's get you up to speed!
+## How it works
 
-## Finish your CI setup
+| Project | Purpose |
+| --- | --- |
+| [`libs/contracts`](./libs/contracts) | Shared types: commands, views, socket events, constants, answer normalization |
+| [`libs/engine`](./libs/engine) | Pure, deterministic game rules, puzzle catalog, and role-filtered views (server only) |
+| [`apps/api`](./apps/api) | NestJS REST + Socket.IO server, room sessions, timers, MongoDB storage; serves the UI in production |
+| [`apps/ui`](./apps/ui) | React + Material UI client for players and hosts |
+| `apps/*-e2e` | Cypress (UI) and Jest (API) end-to-end tests |
 
-[Click here to finish setting up your workspace!](https://cloud.nx.app/connect/M4zd20MozO)
+The server is the authority: clients send commands, and the server validates
+them, applies them in order per room, saves the result, and sends each
+connection a snapshot filtered for its role. Players never receive hidden card
+positions or puzzle answers. Lint rules prevent the UI from importing the engine.
 
-## Run tasks
+## Development
 
-To run the dev server for your app, use:
-
-```sh
-npx nx serve ui
-```
-
-To create a production bundle:
-
-```sh
-npx nx build ui
-```
-
-To see all available targets to run for a project, run:
-
-```sh
-npx nx show project ui
-```
-
-These targets are either [inferred automatically](https://nx.dev/concepts/inferred-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or defined in the `project.json` or `package.json` files.
-
-[More about running tasks in the docs &raquo;](https://nx.dev/features/run-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Add new projects
-
-While you could add new projects to your workspace manually, you might want to leverage [Nx plugins](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) and their [code generation](https://nx.dev/features/generate-code?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) feature.
-
-Use the plugin's generator to create new projects.
-
-To generate a new application, use:
+Requires Node.js 24.9 or later.
 
 ```sh
-npx nx g @nx/react:app demo
+npm install
+npm run dev        # API on :3001 and UI on http://localhost:3000
 ```
 
-To generate a new library, use:
+Without `MONGODB_URI`, rooms are stored in memory and are lost on restart.
+To use MongoDB locally, set `MONGODB_URI` (and optionally `MONGODB_DB`) before
+starting the API.
+
+To test with several players on one computer, use different browser profiles
+(or `localhost` and `127.0.0.1`), because each browser keeps one session per room.
 
 ```sh
-npx nx g @nx/react:lib mylib
+npm test                      # unit and integration tests
+npm run lint
+npx nx e2e ui-e2e             # Cypress smoke test
+npx nx e2e api-e2e            # starts the built API and calls it over HTTP
+npm run build                 # production build of api and ui into dist/
 ```
 
-You can use `npx nx list` to get a list of installed plugins. Then, run `npx nx list <plugin-name>` to learn about more specific capabilities of a particular plugin. Alternatively, [install Nx Console](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) to browse plugins and generators in your IDE.
+### Adding puzzles
 
-[Learn more about Nx plugins &raquo;](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) | [Browse the plugin registry &raquo;](https://nx.dev/plugin-registry?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+Puzzles are bundled in code. Add the image to
+`apps/ui/src/assets/images/common/Puzzles/` with an opaque name such as
+`puzzle-13.png` (file names must not reveal the answer), then add an entry with
+its accepted answers to [`libs/engine/src/lib/catalog.ts`](./libs/engine/src/lib/catalog.ts).
+Answers ignore capitalization, spaces, and punctuation; list any alternative
+wordings explicitly.
 
-[Learn more about Nx on CI](https://nx.dev/ci/intro/ci-with-nx#ready-get-started-with-your-provider?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+Default prizes, the big prize, and the placeholder mystery modifiers are in the
+same file. Hosts can change prizes and modifiers for their room in the app.
 
-## Install Nx Console
+## Hosting on Heroku with MongoDB Atlas
 
-Nx Console is an editor extension that enriches your developer experience. It lets you run tasks, generate code, and improves code autocompletion in your IDE. It is available for VSCode and IntelliJ.
+1. Create a free **MongoDB Atlas** M0 cluster, a database user, and allow access
+   from anywhere (`0.0.0.0/0`), since Heroku IPs change. Copy the connection string.
+2. Create a Heroku app on a **Basic** dyno or higher. Eco dynos sleep, which
+   interrupts games.
+3. Configure and deploy:
 
-[Install Nx Console &raquo;](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+   ```sh
+   heroku config:set MONGODB_URI="mongodb+srv://..." MONGODB_DB=concentration
+   git push heroku main
+   ```
 
-## Useful links
+Heroku runs `heroku-postbuild` to build both apps, then starts the `web`
+process from the [`Procfile`](./Procfile). The API serves the UI, REST endpoints
+under `/api`, and Socket.IO on the same HTTPS origin. In production, plain HTTP
+redirects to HTTPS, and the app refuses to start without `MONGODB_URI`.
 
-Learn more:
+Run one dyno only. Room state and timers live in a single process.
+Inactive rooms (including prize history) are deleted after 30 days.
 
-- [Learn more about this workspace setup](https://nx.dev/getting-started/tutorials/react-monorepo-tutorial?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Learn about Nx on CI](https://nx.dev/ci/intro/ci-with-nx?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Releasing Packages with Nx release](https://nx.dev/features/manage-releases?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [What are Nx plugins?](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+### Backups
 
-And join the Nx community:
+The free Atlas tier has no automatic backups. Before and after each family
+game, run:
 
-- [Discord](https://go.nx.dev/community)
-- [Follow us on X](https://twitter.com/nxdevtools) or [LinkedIn](https://www.linkedin.com/company/nrwl)
-- [Our Youtube channel](https://www.youtube.com/@nxdevtools)
-- [Our blog](https://nx.dev/blog?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+```sh
+MONGODB_URI="mongodb+srv://..." npm run backup            # writes backups/rooms-<timestamp>.json
+MONGODB_URI="mongodb+srv://..." npm run restore -- backups/rooms-<timestamp>.json
+```
 
-Memory Game Examples:
+Restoring replaces rooms with the same code. Backup files contain session
+token hashes, so store them privately.
 
-- https://github.com/iamshaunjp/React-Firebase/blob/lesson-68/magic-memory/src/App.js
-- https://github.com/TheRealAtomicCode/React-basics---memory-game---Game-of-Thrones/blob/main/src/Components/Card.js
+## Host guide
+
+1. Open the site and choose **Create a room**. Keep the **Host link** private;
+   it is the only way to manage the room from another device.
+2. Share the **Player invite link** (or room code) with each household.
+3. On the **Setup** tab, choose the puzzle, arrange pairs (the mystery square
+   stays in place), and edit prizes, the big prize, mystery modifiers, and the
+   video call link.
+4. To play as well, enter a nickname on the **Players** tab. As host you can see
+   answers and hidden cards, so play on the honor system.
+5. Start the round when at least two players are connected. During play you can
+   pause, resume, skip a turn, dismiss messages, accept a disputed answer, or
+   end the round.
+6. If a player loses their link, use **New link** on the **Players** tab and
+   send them the new link; their old one stops working.
+
+The game pauses automatically when fewer than two players are connected. Resume
+it once everyone is back.
+
+## Player guide
+
+1. Open the invite link (or enter the room code) and choose one nickname for
+   everyone on your device. Use **Join Call** to open the video call.
+2. On your turn you have 15 seconds to pick two squares or choose **Solve**.
+   - A match wins a prize and gives you another 15 seconds.
+   - The mystery square shows a silly instruction for everyone and pauses your timer.
+   - When solving you have 30 seconds and one answer. A wrong answer ends your turn,
+     but you keep your prizes.
+3. Once every square is uncovered, players take turns solving until someone wins
+   the big prize.
+
+If you refresh or lose your connection, you rejoin automatically. If you join
+mid-round, you play from the next round.

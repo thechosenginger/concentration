@@ -1,7 +1,10 @@
 /* eslint-disable */
+import type { ChildProcess } from 'child_process';
+
+declare global {
+  var __API_PROCESS__: ChildProcess | undefined;
+}
 
 module.exports = async function () {
-  // Put clean up logic here (e.g. stopping services, docker-compose, etc.).
-  // Hint: `globalThis` is shared between setup and teardown.
-  console.log(globalThis.__TEARDOWN_MESSAGE__);
+  globalThis.__API_PROCESS__?.kill();
 };

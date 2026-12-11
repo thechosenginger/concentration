@@ -339,6 +339,19 @@ describe('connections and pausing', () => {
     expect(nextDeadline(state)).toBe(ctx.now + PICK_MS - 5_000);
   });
 
+  it('lets a disconnected solver time out and skips them afterwards', () => {
+    const { ctx, state: start } = setup();
+    const [solver, second, third] = start.round?.turnOrder as string[];
+    let state = ok(play(start, ctx, { type: 'chooseSolve' }));
+    state = ok(setConnected(state, solver, false, ctx));
+    state = timeout(state, ctx, SOLVE_MS);
+    expect(active(state)).toBe(second);
+    state = ok(applyAdminCommand(state, ADMIN, { type: 'skipTurn' }, ctx));
+    expect(active(state)).toBe(third);
+    state = ok(applyAdminCommand(state, ADMIN, { type: 'skipTurn' }, ctx));
+    expect(active(state)).toBe(second);
+  });
+
   it('auto-dismisses a message when the active player disconnects', () => {
     const { ctx, state: start } = setup();
     let state = matchPair(start, ctx);

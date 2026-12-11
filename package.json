@@ -3,12 +3,17 @@
   "version": "0.0.0",
   "license": "MIT",
   "scripts": {
-    "build": "nx build ui",
+    "build": "nx run-many -t build -p api ui",
     "serve": "nx serve ui",
     "preview": "nx run ui:preview",
-    "lint": "nx lint ui",
-    "test": "nx test ui",
-    "testCoverage": "nx run-many --all --target=test --coverage"
+    "lint": "nx run-many -t lint",
+    "test": "nx run-many -t test",
+    "testCoverage": "nx run-many --all --target=test --coverage",
+    "start": "node dist/apps/api/main.js",
+    "heroku-postbuild": "NX_NO_CLOUD=true NX_DAEMON=false nx run-many -t build -p api ui",
+    "dev": "nx run-many -t serve -p api ui",
+    "backup": "node tools/backup-rooms.mjs",
+    "restore": "node tools/restore-rooms.mjs"
   },
   "private": true,
   "engines": {

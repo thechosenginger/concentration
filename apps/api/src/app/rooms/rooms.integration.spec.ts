@@ -188,6 +188,48 @@ describe('rooms over Socket.IO', () => {
     expect(roomB.admin.latest()?.round).toBeNull();
   });
 
+  it('plays a complete game through the solve-only endgame', async () => {
+    const { admin, players } = await setupRoom(['Ann']);
+    expect(await admin.send({ type: 'joinAsPlayer', nickname: 'Host' })).toMatchObject({ ok: true });
+    expect(await admin.send({ type: 'startRound' })).toMatchObject({ ok: true });
+    const ann = players[0].client;
+    const annId = players[0].join.playerId;
+
+    // Uses the admin's privileged layout to play perfectly as whoever is active.
+    for (let guard = 0; guard < 60; guard++) {
+      const view = (await admin.waitFor((v) => !!v.round && v.round.phase !== 'resolving')) as AdminRoomView;
+      const round = view.round;
+      if (!round || round.phase === 'finished') break;
+      const actor = round.activePlayerId === annId ? ann : admin;
+      if (round.phase === 'prizeMessage' || round.phase === 'mysteryMessage') {
+        expect(await actor.send({ type: 'dismissMessage' })).toMatchObject({ ok: true });
+      } else if (round.phase === 'solving') {
+        const puzzle = view.admin.puzzles.find((p) => p.image === round.puzzleImage);
+        expect(round.endgame).toBe(true);
+        expect(await actor.send({ type: 'submitAnswer', answer: puzzle?.answers[0] ?? '' })).toMatchObject({ ok: true });
+      } else {
+        const layout = view.admin.roundLayout ?? [];
+        const covered = round.squares.filter((s) => s.state === 'covered').map((s) => s.square);
+        const first = covered.find((n) => layout[n - 1] !== null);
+        const target = first === undefined
+          ? covered[0]
+          : covered.find((n) => n !== first && layout[n - 1] === layout[first - 1]);
+        if (first !== undefined) {
+          expect(await actor.send({ type: 'selectSquare', square: first })).toMatchObject({ ok: true });
+        }
+        expect(await actor.send({ type: 'selectSquare', square: target as number })).toMatchObject({ ok: true });
+      }
+      await admin.waitFor((v) => v.version > view.version);
+    }
+
+    const final = await ann.waitFor((v) => v.round?.phase === 'finished');
+    expect(final.awards.filter((a) => a.kind === 'match' || a.kind === 'none')).toHaveLength(12);
+    expect(final.awards.filter((a) => a.kind === 'big')).toHaveLength(1);
+    // The participating host's privileged data never reaches other players.
+    expect('admin' in final).toBe(false);
+    expect(JSON.stringify(final)).not.toMatch(/roundLayout|answers/);
+  }, 60_000);
+
   it('reassigns a lost player credential', async () => {
     const { room, players } = await setupRoom();
     const lost = players[0];

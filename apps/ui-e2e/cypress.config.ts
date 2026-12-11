@@ -11,8 +11,8 @@ export default defineConfig({
         production: 'npx nx run ui:serve-static',
       },
       ciWebServerCommand: 'npx nx run ui:serve-static',
-      ciBaseUrl: 'http://localhost:4200',
+      ciBaseUrl: 'http://localhost:3000',
     }),
-    baseUrl: 'http://localhost:4200',
+    baseUrl: 'http://localhost:3000',
   },
 });

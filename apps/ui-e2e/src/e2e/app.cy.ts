@@ -1,13 +1,14 @@
 import { getGreeting } from '../support/app.po';
 
-describe('ui-e2e', () => {
+describe('home page', () => {
   beforeEach(() => cy.visit('/'));
 
-  it('should display welcome message', () => {
-    // Custom command example, see `../support/commands.ts` file
-    cy.login('my-email@something.com', 'myPassword');
-
-    // Function helper example, see `../support/app.po.ts` file
-    getGreeting().contains(/Welcome/);
+  it('offers joining and hosting', () => {
+    getGreeting().contains('Family Concentration');
+    cy.contains('button', 'Join').should('be.disabled');
+    cy.get('input[maxlength="6"]').type('abc123');
+    cy.contains('button', 'Join').should('not.be.disabled').click();
+    cy.location('pathname').should('eq', '/room/ABC123');
+    cy.contains('h1', 'Join room ABC123');
   });
 });

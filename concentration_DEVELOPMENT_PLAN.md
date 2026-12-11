@@ -1,6 +1,6 @@
 # Family Concentration - Development Plan
 
-Status: implementation in progress.
+Status: milestones 1-6 implemented; awaiting Heroku/Atlas accounts for deployment.
 
 ## Using this plan in VS Code
 
@@ -252,14 +252,14 @@ Acceptance: a household can join and complete a round on each target device type
 
 ### 6. Verify, document, and deploy
 
-- [ ] Add multi-browser tests for complete games and solve-only endgame.
-- [ ] Exercise disconnects during picking, solving, and paused messages.
-- [ ] Verify a participating administrator receives only appropriate player data
+- [x] Add multi-browser tests for complete games and solve-only endgame.
+- [x] Exercise disconnects during picking, solving, and paused messages.
+- [x] Verify a participating administrator receives only appropriate player data
   outside privileged administration views.
-- [ ] Verify database recovery and timer restoration.
-- [ ] Update the README with development, hosting, administrator, and player guides.
+- [x] Verify database recovery and timer restoration.
+- [x] Update the README with development, hosting, administrator, and player guides.
 - [ ] Deploy to Heroku Basic with MongoDB Atlas, HTTPS, and WebSocket support.
-- [ ] Add and document a manual database backup script.
+- [x] Add and document a manual database backup script.
 - [ ] Confirm current Heroku and Atlas pricing and limits before deploying.
 
 Acceptance: a remotely hosted game works across households and recovers from
