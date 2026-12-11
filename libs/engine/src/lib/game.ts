@@ -724,3 +724,17 @@ function startRound(state: GameState, ctx: EngineContext) {
   startTurn(state, first as string, ctx);
   log(state, ctx, `Round ${state.roundCount} started with ${puzzle?.title ?? 'a puzzle'}.`);
 }
+
+/**
+ * Prepares a persisted room after a server restart: nobody is connected yet,
+ * so an in-progress round pauses until players return and the administrator
+ * resumes.
+ */
+export function recoverAfterRestart(state: GameState, ctx: EngineContext): GameState {
+  const draft = structuredClone(state);
+  for (const player of draft.players) player.connected = false;
+  if (isRoundActive(draft) && !draft.paused) {
+    pauseRoom(draft, 'notEnoughPlayers', ctx);
+  }
+  return draft;
+}

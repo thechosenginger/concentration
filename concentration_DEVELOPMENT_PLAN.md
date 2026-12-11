@@ -213,11 +213,11 @@ resets produce deterministic, valid transitions without duplicate awards.
 
 ### 3. Implement rooms and synchronization
 
-- [ ] Add room creation, nickname-based joining, and role-bound sessions.
-- [ ] Add WebSocket commands, validation, and role-filtered broadcasts.
-- [ ] Implement randomized turn order, waiting players, and capacity checks.
-- [ ] Implement reconnect snapshots and disconnected-player skipping.
-- [ ] Test concurrent requests, repeated commands, and separate-room isolation.
+- [x] Add room creation, nickname-based joining, and role-bound sessions.
+- [x] Add WebSocket commands, validation, and role-filtered broadcasts.
+- [x] Implement randomized turn order, waiting players, and capacity checks.
+- [x] Implement reconnect snapshots and disconnected-player skipping.
+- [x] Test concurrent requests, repeated commands, and separate-room isolation.
 
 Acceptance: separate devices share one board, and inactive players cannot act.
 
