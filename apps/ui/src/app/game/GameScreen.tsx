@@ -1,4 +1,4 @@
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { Alert, Box, Button, Chip, Snackbar, Stack, Typography } from '@mui/material';
 import { Command, LastOutcome, RoomView, isAdminView } from '@concentration/contracts';
 import { RoomConnection } from '../lib/useRoom';
@@ -37,6 +37,19 @@ function StatusBanner({ connection, view }: { connection: RoomConnection; view: 
   return null;
 }
 
+/** Flags the tab title and buzzes phones when the player's turn begins. */
+function useTurnAlert(myTurn: boolean) {
+  useEffect(() => {
+    if (!myTurn) return;
+    const title = document.title;
+    document.title = '🔔 Your turn! — Family Concentration';
+    navigator.vibrate?.(200);
+    return () => {
+      document.title = title;
+    };
+  }, [myTurn]);
+}
+
 interface GameScreenProps {
   connection: RoomConnection;
   view: RoomView;
@@ -50,6 +63,8 @@ export function GameScreen({ connection, view, sidebar, showSpoilers }: GameScre
   const round = view.round;
   const name = (id: string) => view.players.find((p) => p.id === id)?.nickname ?? 'Someone';
   const myTurn = !!round && !!view.you.playerId && round.activePlayerId === view.you.playerId && !view.paused;
+
+  useTurnAlert(myTurn);
 
   const send = async (command: Command) => {
     const result = await connection.send(command);

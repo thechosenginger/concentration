@@ -240,13 +240,13 @@ editing source code (except to add puzzles), and saved games survive restart.
 
 ### 5. Finish player experience and device support
 
-- [ ] Build join, lobby, active-game, waiting-player, and round-result screens.
-- [ ] Display the active nickname, available actions, countdown, and prize history.
-- [ ] Provide accessible numbered card buttons and a labeled answer form.
-- [ ] Adapt the board to phone, tablet, desktop, touch, and keyboard use.
-- [ ] Keep rebus sections aligned as squares disappear.
-- [ ] Add the administrator-supplied Join Call link.
-- [ ] Show connection loss, rejected actions, and recovery status explicitly.
+- [x] Build join, lobby, active-game, waiting-player, and round-result screens.
+- [x] Display the active nickname, available actions, countdown, and prize history.
+- [x] Provide accessible numbered card buttons and a labeled answer form.
+- [x] Adapt the board to phone, tablet, desktop, touch, and keyboard use.
+- [x] Keep rebus sections aligned as squares disappear.
+- [x] Add the administrator-supplied Join Call link.
+- [x] Show connection loss, rejected actions, and recovery status explicitly.
 
 Acceptance: a household can join and complete a round on each target device type.
 

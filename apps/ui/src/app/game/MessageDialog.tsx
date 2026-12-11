@@ -22,7 +22,12 @@ export function MessageDialog({ message, playerName, canDismiss, onDismiss }: Me
             {message.description && <Typography>{message.description}</Typography>}
           </>
         ) : (
-          <Typography variant="h6" component="p">{message.instruction}</Typography>
+          <>
+            <Typography variant="h6" component="p">{message.instruction}</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+              The turn timer is paused and resumes after you continue.
+            </Typography>
+          </>
         )}
         {!canDismiss && (
           <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
