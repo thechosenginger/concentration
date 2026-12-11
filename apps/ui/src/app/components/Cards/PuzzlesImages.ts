@@ -4,7 +4,7 @@ export const puzzleImages = [
   { img: '/assets/images/common/Puzzles/Breakfast.png', solution: 'Breakfast' },
   {
     img: '/assets/images/common/Puzzles/Broken_heart.png',
-    solution: 'Broken heart.png',
+    solution: 'Broken heart',
   },
   { img: '/assets/images/common/Puzzles/Downtown.png', solution: 'Downtown' },
   { img: '/assets/images/common/Puzzles/Eyeshadow.png', solution: 'Eyeshadow' },
@@ -17,8 +17,8 @@ export const puzzleImages = [
   { img: '/assets/images/common/Puzzles/Teabag.png', solution: 'Teabag' },
   {
     img: '/assets/images/common/Puzzles/Try_to_understand.png',
-    solution: 'Try to understand.png',
+    solution: 'Try to understand',
   },
-  { img: '/assets/images/common/Puzzles/Tune_fish.png', solution: 'Tuna fish' },
+  { img: '/assets/images/common/Puzzles/Tuna_fish.png', solution: 'Tuna fish' },
   { img: '/assets/images/common/Puzzles/Wake_up.png', solution: 'Wake up' },
 ];

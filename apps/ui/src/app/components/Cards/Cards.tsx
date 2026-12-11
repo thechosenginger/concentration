@@ -1,5 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
-import { Button } from '@mui/material';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Card from './Card/Card';
 import Popup from '../Popup/Popup';
 
@@ -12,124 +11,98 @@ export interface ICard {
   number: number;
 }
 
+const PRIZES = ['Gift Card', 'Cash', 'Gift', 'Lotto Ticket'];
+export const MATCH_DELAY_MS = 2000;
+export const MISMATCH_DELAY_MS = 1000;
+
+function shuffleCards(): ICard[] {
+  return [...cardImages, ...cardImages]
+    .sort(() => Math.random() - 0.5)
+    .map((card, index) => ({
+      ...card,
+      id: Math.random(),
+      number: index + 1,
+      status: 'hidden',
+    }));
+}
+
+function withStatus(cards: ICard[], indexes: number[], status: string) {
+  return cards.map((card, index) =>
+    indexes.includes(index) ? { ...card, status } : card,
+  );
+}
+
+/**
+ * Local, single-device prototype. Remount (change `key`) to restart; unmounting
+ * cancels any pending match/mismatch timeout.
+ */
 export default function Cards() {
-  const [cards, setCards] = useState<ICard[]>([]);
-  const [previousCardState, setPreviousCardState] = useState<number>(-1);
-  const [showPopup, setShowPopup] = useState<boolean>(false);
+  const [cards, setCards] = useState<ICard[]>(shuffleCards);
+  const [firstIndex, setFirstIndex] = useState<number | null>(null);
+  const [resolving, setResolving] = useState(false);
   const [prize, setPrize] = useState<string | null>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const prizes = ['Gift Card', 'Cash', 'Gift', 'Lotto Ticket'];
+  useEffect(
+    () => () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    },
+    [],
+  );
 
-  // monetary value of each puzzle and solve
-  // $25-40
-    // 2 $10 gift cards
-    // 1 $5 gift card
-    // 1 $25 cash low amt is $2
-    // 1 Lotto ticket
-      // $1
-      // $2
-      // $5
-      // $10
-      // $25
-
-
-  const handleWin = () => {
-    // Ramdomly select a prize
-    const randomPrize = prizes[Math.floor(Math.random() * prizes.length)];
-    setPrize(randomPrize);
-    handleOpenPopup();
+  const schedule = (callback: () => void, delay: number) => {
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    timeoutRef.current = setTimeout(() => {
+      timeoutRef.current = null;
+      callback();
+    }, delay);
   };
 
-  const previousIndex = useRef(-1);
+  const clickHandler = useCallback(
+    (index: number) => {
+      const card = cards[index];
+      if (resolving || prize || card.status !== 'hidden') return;
 
-  const matchCheck = (currentCard: number) => {
-    if (cards[currentCard].img === cards[previousCardState].img) {
-      // Update matched cards' status to "matched"
-      cards[previousCardState].status = 'active matched';
-      cards[currentCard].status = 'active matched';
-
-      // Remove matched cards after 2 seconds
-      setTimeout(() => {
-        // alert('You have found a match!. Your prize is a ____!!!');
-        handleWin();
-        cards[previousCardState].status = 'removed';
-        cards[currentCard].status = 'removed';
-        setCards([...cards]);
-      }, 2000);
-      setPreviousCardState(-1);
-    } else {
-      // Mark cards as "unmatched after a short delay"
-      cards[currentCard].status = 'active';
-      setCards([...cards]);
-      setTimeout(() => {
-        setPreviousCardState(-1);
-        cards[currentCard].status = 'unmatch';
-        cards[previousCardState].status = 'unmatch';
-      }, 1000);
-    }
-  };
-
-  const clickHandler = (index: number) => {
-    if (index !== previousIndex.current) {
-      if (cards[index].status === 'active matched') {
-        alert('already matched');
-      } else {
-        if (previousCardState === -1) {
-          // First card selection
-          previousIndex.current = index;
-          cards[index].status = 'active';
-          setCards([...cards]);
-          setPreviousCardState(index);
-        } else {
-          // Second card selection
-          matchCheck(index);
-          previousIndex.current = -1;
-        }
+      if (firstIndex === null) {
+        setCards(withStatus(cards, [index], 'active'));
+        setFirstIndex(index);
+        return;
       }
-    } else {
-      alert('card currently selected');
-    }
-  };
 
-  const shuffleCards = () => {
-    const shuffledCards = [...cardImages, ...cardImages]
-      .sort(() => Math.random() - 0.5)
-      .map((card, index) => ({
-        ...card,
-        id: Math.random(),
-        number: index + 1,
-        status: 'hidden',
-      }));
+      const pair = [firstIndex, index];
+      const isMatch = cards[firstIndex].img === card.img;
+      setCards(withStatus(cards, pair, isMatch ? 'active matched' : 'active'));
+      setFirstIndex(null);
+      setResolving(true);
 
-    setCards(shuffledCards);
-  };
-
-  useEffect(() => {
-    shuffleCards();
-  }, []);
-
-  const handleOpenPopup = () => setShowPopup(true);
-  const handleClosePopup = () => setShowPopup(false);
-
-  const prizeList = {};
+      schedule(
+        () => {
+          setCards((current) =>
+            withStatus(current, pair, isMatch ? 'removed' : 'hidden'),
+          );
+          setResolving(false);
+          if (isMatch) {
+            setPrize(PRIZES[Math.floor(Math.random() * PRIZES.length)]);
+          }
+        },
+        isMatch ? MATCH_DELAY_MS : MISMATCH_DELAY_MS,
+      );
+    },
+    [cards, firstIndex, prize, resolving],
+  );
 
   return (
     <>
-      <Button onClick={shuffleCards} variant="contained" color="primary">
-        New Game
-      </Button>
-      {showPopup && prize && <Popup prize={prize} onClose={handleClosePopup} />}
+      {prize && <Popup prize={prize} onClose={() => setPrize(null)} />}
       <div className="container">
-        {cards.map((card, index) => {
-          return (
-            <Card
-              card={card}
-              key={index}
-              index={index}
-              clickHandler={clickHandler}
-            />
-          );
-        })}
+        {cards.map((card, index) => (
+          <Card
+            card={card}
+            key={card.id}
+            index={index}
+            clickHandler={clickHandler}
+          />
+        ))}
       </div>
     </>
   );

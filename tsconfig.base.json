@@ -13,7 +13,10 @@
     "lib": ["es2020", "dom"],
     "skipLibCheck": true,
     "skipDefaultLibCheck": true,
-    "paths": {},
+    "paths": {
+      "@concentration/contracts": ["./libs/contracts/src/index.ts"],
+      "@concentration/engine": ["./libs/engine/src/index.ts"]
+    },
     "types": ["jest", "@types/node", "@testing-library/jest-dom"]
   },
   "exclude": ["node_modules", "tmp"]

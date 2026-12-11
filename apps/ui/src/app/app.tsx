@@ -1,54 +1,53 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { Button } from '@mui/material';
+import { isAcceptedAnswer } from '@concentration/contracts';
 import { Header } from './components';
 import { AppContainer } from './app.styles';
 
 import Cards from './components/Cards/Cards';
-import { Button } from '@mui/material';
 import { puzzleImages } from './components/Cards/PuzzlesImages';
 
+function randomPuzzle() {
+  return puzzleImages[Math.floor(Math.random() * puzzleImages.length)];
+}
+
 export function App() {
-  const [backgroundImage, setBackgroundImage] = useState<string>('');
-  const [solution, setSolution] = useState<string>('');
-  const [userInput, setUserInput] = useState<string>('');
-  const [message, setMessage] = useState<string>('');
+  const [gameId, setGameId] = useState(0);
+  const [puzzle, setPuzzle] = useState(randomPuzzle);
+  const [userInput, setUserInput] = useState('');
+  const [message, setMessage] = useState('');
 
-  useEffect(() => {
-    // Select a random puzzle image
-    const randomPuzzle =
-      puzzleImages[Math.floor(Math.random() * puzzleImages.length)];
-    setBackgroundImage(randomPuzzle.img);
-    setSolution(randomPuzzle.solution.toLowerCase());
-  }, []);
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setUserInput(e.target.value);
+  const restart = () => {
+    setGameId((id) => id + 1);
+    setPuzzle(randomPuzzle());
+    setUserInput('');
+    setMessage('');
   };
 
   const handleGuess = () => {
-    if (userInput.trim().toLowerCase() === solution) {
-      setMessage('Congratulations! You solved the puzzle!');
-      setTimeout(() => {
-        window.location.reload();
-      }, 2000);
-    } else {
-      setMessage('Incorrect. Try again!');
-    }
+    setMessage(
+      isAcceptedAnswer(userInput, [puzzle.solution])
+        ? 'Congratulations! You solved the puzzle!'
+        : 'Incorrect. Try again!',
+    );
   };
 
   return (
-    <AppContainer $backgroundImage={backgroundImage}>
-      {/* <NxWelcome title="ui" /> */}
+    <AppContainer $backgroundImage={puzzle.img}>
       <Header />
-      {/* <MemoryGrid buttonText="Memory Grid" placeholder="Memory Button" /> */}
-      <Cards />
+      <Button onClick={restart} variant="contained" color="primary">
+        New Game
+      </Button>
+      <Cards key={gameId} />
       <div className="guess-container">
         <input
           type="text"
+          aria-label="Your guess"
           placeholder="Enter your guess..."
           value={userInput}
-          onChange={handleInputChange}
+          onChange={(e) => setUserInput(e.target.value)}
         />
-        <Button onClick={handleGuess}>On Submit</Button>
+        <Button onClick={handleGuess}>Submit</Button>
         {message && <p>{message}</p>}
       </div>
     </AppContainer>
@@ -56,5 +55,3 @@ export function App() {
 }
 
 export default App;
-
-// Next, need to add the rebus backimage and the text box to submit a guess
