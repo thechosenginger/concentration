@@ -179,6 +179,7 @@ function applyConfig(
 
   if (input.modifiers) {
     if (!Array.isArray(input.modifiers)) fail('Modifiers must be a list.');
+    if (input.modifiers.length === 0) fail('Add at least one modifier.');
     config.modifiers = input.modifiers.map((m) =>
       cleanText(m, 'Modifier', MAX_MODIFIER_LENGTH),
     );

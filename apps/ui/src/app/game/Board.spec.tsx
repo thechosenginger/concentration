@@ -12,6 +12,10 @@ describe('Board', () => {
     const { rerender } = render(<Board puzzleImage="/p.png" squares={squares} canSelect onSelect={onSelect} />);
 
     expect(screen.queryByRole('button', { name: /Square 1,/ })).toBeNull();
+    const cells = screen.getAllByRole('gridcell');
+    // Only uncovered squares render their slice of the puzzle.
+    expect(cells[0].firstElementChild?.tagName).toBe('DIV');
+    expect(cells[2].firstElementChild?.tagName).toBe('BUTTON');
     expect(screen.getByRole('button', { name: 'Square 2, card face up' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Square 3, select' }));
     expect(onSelect).toHaveBeenCalledWith(3);

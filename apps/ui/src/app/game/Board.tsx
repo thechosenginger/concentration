@@ -22,7 +22,13 @@ function sectionPosition(index: number) {
  * Five-by-five board over the rebus puzzle. Revealed squares show their slice
  * of the puzzle image, so sections stay aligned as squares disappear.
  */
-export function Board({ puzzleImage, squares, canSelect, onSelect, spoilers }: BoardProps) {
+export function Board({
+  puzzleImage,
+  squares,
+  canSelect,
+  onSelect,
+  spoilers,
+}: BoardProps) {
   return (
     <Box
       role="grid"
@@ -49,17 +55,23 @@ export function Board({ puzzleImage, squares, canSelect, onSelect, spoilers }: B
             ? `Square ${square.square}, card face up`
             : `Square ${square.square}${selectable ? ', select' : ''}`;
         return (
-          <Box role="gridcell" key={square.square} sx={{ position: 'relative' }}>
-            <Box
-              aria-hidden
-              sx={{
-                position: 'absolute',
-                inset: 0,
-                backgroundImage: `url(${puzzleImage})`,
-                backgroundSize: `${COLUMNS * 100}% ${COLUMNS * 100}%`,
-                backgroundPosition: sectionPosition(index),
-              }}
-            />
+          <Box
+            role="gridcell"
+            key={square.square}
+            sx={{ position: 'relative' }}
+          >
+            {revealed && (
+              <Box
+                aria-hidden
+                sx={{
+                  position: 'absolute',
+                  inset: 0,
+                  backgroundImage: `url(${puzzleImage})`,
+                  backgroundSize: `${COLUMNS * 100}% ${COLUMNS * 100}%`,
+                  backgroundPosition: sectionPosition(index),
+                }}
+              />
+            )}
             {!revealed && (
               <ButtonBase
                 aria-label={label}
@@ -76,8 +88,13 @@ export function Board({ puzzleImage, squares, canSelect, onSelect, spoilers }: B
                   backgroundRepeat: 'no-repeat',
                   transition: 'transform 0.2s',
                   cursor: selectable ? 'pointer' : 'default',
-                  '&:hover': selectable ? { transform: 'scale(1.04)' } : undefined,
-                  '&.Mui-focusVisible': { outline: '3px solid', outlineColor: 'secondary.main' },
+                  '&:hover': selectable
+                    ? { transform: 'scale(1.04)' }
+                    : undefined,
+                  '&.Mui-focusVisible': {
+                    outline: '3px solid',
+                    outlineColor: 'secondary.main',
+                  },
                 }}
               >
                 <Typography
@@ -97,7 +114,14 @@ export function Board({ puzzleImage, squares, canSelect, onSelect, spoilers }: B
                 {spoilers && !faceUp && (
                   <Typography
                     component="span"
-                    sx={{ position: 'absolute', bottom: 2, right: 4, fontSize: '0.65rem', color: 'common.white', textShadow: '0 0 3px #000' }}
+                    sx={{
+                      position: 'absolute',
+                      bottom: 2,
+                      right: 4,
+                      fontSize: '0.65rem',
+                      color: 'common.white',
+                      textShadow: '0 0 3px #000',
+                    }}
                   >
                     {spoilers[index] ?? 'mystery'}
                   </Typography>

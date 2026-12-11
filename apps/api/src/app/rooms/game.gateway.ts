@@ -64,8 +64,15 @@ export class GameGateway
       return;
     }
     try {
-      await socket.join(session.code);
+      // Register the session before joining the broadcast room so a commit
+      // queued ahead of us never sees this socket as a replaced tab.
       const { replacedSocketId } = await this.rooms.connect(session, socket.id);
+      if (!socket.connected) {
+        // Disconnected while waiting in the room queue; undo the registration.
+        await this.rooms.disconnect(session, socket.id);
+        return;
+      }
+      await socket.join(session.code);
       const replaced = replacedSocketId && this.server.sockets.sockets.get(replacedSocketId);
       if (replaced) {
         replaced.emit(SOCKET_EVENTS.sessionReplaced);

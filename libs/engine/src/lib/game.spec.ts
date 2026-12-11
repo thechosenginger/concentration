@@ -101,8 +101,10 @@ describe('round setup', () => {
     state = ok(setConnected(ok(added), added.playerId as string, true, ctx));
     expect(error(applyAdminCommand(state, ADMIN, { type: 'startRound' }, ctx))).toMatch(/two connected/);
 
-    const noModifiers = ok(applyAdminCommand(state, ADMIN, { type: 'configure', config: { modifiers: [] } }, ctx));
-    expect(error(applyAdminCommand(noModifiers, ADMIN, { type: 'startRound' }, ctx))).toMatch(/modifier/);
+    expect(error(applyAdminCommand(state, ADMIN, { type: 'configure', config: { modifiers: [] } }, ctx))).toMatch(/modifier/);
+    const badLayout = structuredClone(state);
+    badLayout.config.layout = badLayout.config.layout.slice(1);
+    expect(error(applyAdminCommand(badLayout, ADMIN, { type: 'startRound' }, ctx))).toMatch(/25 squares/);
   });
 
   it('rejects duplicate nicknames and lets late arrivals wait for the next round', () => {
