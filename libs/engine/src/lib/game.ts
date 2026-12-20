@@ -233,10 +233,17 @@ function insertPlayer(
     id,
     nickname: name,
     connected: isAdmin,
-    waiting: isRoundActive(state),
+    waiting: false,
     isAdmin,
   });
-  log(state, ctx, `${name} joined${isRoundActive(state) ? ' and is waiting for the next round' : ''}.`);
+  const round = state.round;
+  if (round && isRoundActive(state)) {
+    // Late arrivals join the current round at the end of the turn order.
+    round.turnOrder.push(id);
+    log(state, ctx, `${name} joined and will play after everyone else this round.`);
+  } else {
+    log(state, ctx, `${name} joined.`);
+  }
 }
 
 export function setConnected(
@@ -613,7 +620,15 @@ function submitAnswer(state: GameState, actor: Actor, rawAnswer: string, ctx: En
   const answer = rawAnswer.trim().slice(0, ANSWER_MAX_LENGTH);
   const playerId = actor.playerId as string;
   const puzzle = findPuzzle(round.puzzleId);
-  if (puzzle && isAcceptedAnswer(answer, puzzle.answers)) {
+  const correct = !!puzzle && isAcceptedAnswer(answer, puzzle.answers);
+  (round.guesses ??= []).push({
+    playerId,
+    nickname: nickname(state, playerId),
+    answer,
+    correct,
+    at: ctx.now,
+  });
+  if (correct) {
     awardBigPrize(state, playerId, answer, ctx);
     return;
   }
@@ -675,6 +690,10 @@ export function applyAdminCommand(
         if (!draft.players.some((p) => p.id === wrong.playerId)) {
           fail('That player has left.');
         }
+        const guess = [...(round.guesses ?? [])]
+          .reverse()
+          .find((g) => g.playerId === wrong.playerId && g.answer === wrong.answer);
+        if (guess) guess.correct = true;
         log(draft, ctx, `The administrator accepted "${wrong.answer}" from ${nickname(draft, wrong.playerId)}.`);
         return awardBigPrize(draft, wrong.playerId, wrong.answer, ctx);
       }
@@ -711,13 +730,16 @@ function startRound(state: GameState, ctx: EngineContext) {
     fail('At least two connected players are needed to start.');
   }
   const puzzle = findPuzzle(state.config.puzzleId);
+  const turnOrder = newTurnOrder(state, ctx);
   state.roundCount += 1;
   state.paused = null;
+  // Won prizes are per round: everyone starts each round with none.
+  state.awards = [];
   state.round = {
     number: state.roundCount,
     puzzleId: state.config.puzzleId,
     squares: state.config.layout.map((cardId) => ({ cardId, revealed: false })),
-    turnOrder: shuffle(ctx.random, state.players.map((p) => p.id)),
+    turnOrder,
     activePlayerId: null,
     phase: 'picking',
     timer: null,
@@ -729,10 +751,28 @@ function startRound(state: GameState, ctx: EngineContext) {
     winnerId: null,
     lastOutcome: null,
     lastWrongAnswer: null,
+    guesses: [],
   };
   const first = state.round.turnOrder.find((id) => connected.some((p) => p.id === id));
   startTurn(state, first as string, ctx);
   log(state, ctx, `Round ${state.roundCount} started with ${puzzle?.title ?? 'a puzzle'}.`);
+}
+
+/**
+ * Shuffles the players into a turn order that differs from the previous
+ * round's, so a small group doesn't get the same order twice in a row.
+ */
+function newTurnOrder(state: GameState, ctx: EngineContext): string[] {
+  const ids = state.players.map((p) => p.id);
+  const previous = (state.round?.turnOrder ?? []).filter((id) => ids.includes(id));
+  const same = (order: string[]) =>
+    previous.length === order.length && order.every((id, i) => id === previous[i]);
+  let order = shuffle(ctx.random, ids);
+  for (let attempt = 0; attempt < 10 && ids.length > 1 && same(order); attempt++) {
+    order = shuffle(ctx.random, ids);
+  }
+  if (ids.length > 1 && same(order)) order = [...order.slice(1), order[0]];
+  return order;
 }
 
 /**

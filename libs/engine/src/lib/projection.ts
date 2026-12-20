@@ -54,6 +54,7 @@ function roundView(round: RoundState, now: number): RoundView {
     activeModifiers: [...round.activeModifiers],
     winnerId: round.winnerId,
     lastOutcome: round.lastOutcome ? { ...round.lastOutcome } : null,
+    guesses: (round.guesses ?? []).map((g) => ({ ...g })),
   };
 }
 

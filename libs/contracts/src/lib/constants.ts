@@ -5,7 +5,7 @@ export const MAX_PLAYERS = 12;
 
 export const PICK_MS = 15_000;
 export const SOLVE_MS = 30_000;
-export const RESOLVE_PAIR_MS = 1_500;
+export const RESOLVE_PAIR_MS = 3_000;
 export const MESSAGE_AUTO_DISMISS_MS = 20_000;
 
 export const NICKNAME_MAX_LENGTH = 24;

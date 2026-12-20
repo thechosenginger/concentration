@@ -1,6 +1,7 @@
 import {
   AwardKind,
   BoardLayout,
+  GuessView,
   LastOutcome,
   MessageView,
   PauseReason,
@@ -19,7 +20,7 @@ export interface PlayerState {
   id: string;
   nickname: string;
   connected: boolean;
-  /** Joined during a round; plays from the next round. */
+  /** No longer set by the engine: late arrivals join the current round. Kept for stored rooms. */
   waiting: boolean;
   isAdmin: boolean;
 }
@@ -75,6 +76,8 @@ export interface RoundState {
   winnerId: string | null;
   lastOutcome: LastOutcome | null;
   lastWrongAnswer: { playerId: string; answer: string } | null;
+  /** Every answer submitted this round. Missing in rooms stored before it existed. */
+  guesses?: GuessView[];
 }
 
 export interface RoomConfig {

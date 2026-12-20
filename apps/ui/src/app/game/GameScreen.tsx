@@ -4,6 +4,7 @@ import { Command, LastOutcome, RoomView, isAdminView } from '@concentration/cont
 import { RoomConnection } from '../lib/useRoom';
 import { AnswerForm } from './AnswerForm';
 import { Board } from './Board';
+import { GuessList } from './GuessList';
 import { MessageDialog } from './MessageDialog';
 import { PlayersPanel } from './PlayersPanel';
 import { TimerBar } from './TimerBar';
@@ -158,6 +159,8 @@ export function GameScreen({ connection, view, sidebar, showSpoilers }: GameScre
                   <ul>{round.activeModifiers.map((m, i) => <li key={i}>{m}</li>)}</ul>
                 </Box>
               )}
+
+              <GuessList guesses={round.guesses ?? []} />
             </>
           )}
         </Box>

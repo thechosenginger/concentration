@@ -17,6 +17,7 @@ const round: RoundView = {
   activeModifiers: [],
   winnerId: null,
   lastOutcome: null,
+  guesses: [],
 };
 
 function view(overrides: Partial<RoomView> = {}): RoomView {
@@ -67,6 +68,21 @@ describe('GameScreen', () => {
   it('tells late arrivals they are waiting and shows pauses', () => {
     render(<GameScreen connection={connection()} view={view({ you: { playerId: 'cy', isAdmin: false } })} />);
     expect(screen.getByText(/join at the start of the next round/)).toBeInTheDocument();
+  });
+
+  it('shows every puzzle guess, newest first', () => {
+    const guesses = [
+      { playerId: 'bob', nickname: 'Bob', answer: 'Tea time', correct: false, at: 1 },
+      { playerId: 'ann', nickname: 'Ann', answer: 'Teabag', correct: false, at: 2 },
+    ];
+    render(<GameScreen connection={connection()} view={view({ round: { ...round, guesses } })} />);
+    const items = screen.getAllByRole('listitem').filter((li) => li.closest('[aria-label="Puzzle guesses"]'));
+    expect(items.map((li) => li.textContent)).toEqual(['“Teabag”Ann · Not it', '“Tea time”Bob · Not it']);
+  });
+
+  it('says when nobody has guessed yet', () => {
+    render(<GameScreen connection={connection()} view={view()} />);
+    expect(screen.getByText('No guesses yet.')).toBeInTheDocument();
   });
 
   it('disables actions while paused', () => {

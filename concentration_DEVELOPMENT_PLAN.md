@@ -1,6 +1,6 @@
 # Family Concentration - Development Plan
 
-Status: milestones 1-6 implemented; awaiting Heroku/Atlas accounts for deployment.
+Status: milestones 1-6 complete and deployed to Heroku with MongoDB Atlas; playtest feedback in progress.
 
 ## Using this plan in VS Code
 
@@ -32,7 +32,7 @@ engine. The existing API is a starter, not a multiplayer implementation.
 - Support 2-12 active players; a nonplaying administrator does not occupy a slot.
 - The administrator may optionally participate as a normal player.
 - Randomize turn order at game start, then retain it.
-- Late arrivals may enter the room but wait until the next round to play.
+- Late arrivals join the current round at the end of the turn order.
 - Keep room membership and player sessions across refreshes and reconnects.
 - If an active player disconnects, allow their timer to expire and advance.
 - Skip disconnected players on later turns until they reconnect.
@@ -54,7 +54,7 @@ engine. The existing API is a starter, not a multiplayer implementation.
 - A successful match awards a prize and opens a prize message.
 - After that message is dismissed, give the same player a fresh 15 seconds to
   solve or pick again.
-- A nonmatch briefly shows both cards, hides them, and advances the turn.
+- A nonmatch shows both cards for 3 seconds, hides them, and advances the turn.
 - Each solving attempt permits one typed answer submission.
 - An incorrect answer ends the turn immediately.
 - A correct answer awards the big prize and ends the round.
@@ -84,7 +84,9 @@ engine. The existing API is a starter, not a multiplayer implementation.
 - Randomly draw match prizes from a configured pool with limited quantities.
 - Decrement a prize's available quantity when it is awarded.
 - Configure the puzzle's big prize separately.
-- Record prize ownership and award history; there are no points or leaderboard.
+- Record prize ownership for the current round; won prizes clear when the next
+  round starts. There are no points or leaderboard.
+- Show every solving guess for the round to all players.
 
 ### Administrator and communication
 
@@ -258,12 +260,20 @@ Acceptance: a household can join and complete a round on each target device type
   outside privileged administration views.
 - [x] Verify database recovery and timer restoration.
 - [x] Update the README with development, hosting, administrator, and player guides.
-- [ ] Deploy to Heroku Basic with MongoDB Atlas, HTTPS, and WebSocket support.
+- [x] Deploy to Heroku Basic with MongoDB Atlas, HTTPS, and WebSocket support.
 - [x] Add and document a manual database backup script.
-- [ ] Confirm current Heroku and Atlas pricing and limits before deploying.
+- [x] Confirm current Heroku and Atlas pricing and limits before deploying.
 
 Acceptance: a remotely hosted game works across households and recovers from
 refreshes and supported interruptions without losing prizes or board state.
+
+### 7. Playtest feedback (December 2026)
+
+- [x] Keep mismatched cards face-up for 3 seconds instead of 1.5.
+- [x] Show a running list of puzzle guesses to every player.
+- [x] Never repeat the previous round's turn order.
+- [x] Let people who join mid-round play at the end of the turn order.
+- [x] Clear everyone's won prizes when a new round starts (the prize pool is not restocked).
 
 ## Resolved decisions
 
@@ -283,7 +293,8 @@ refreshes and supported interruptions without losing prizes or board state.
 8. **Identity:** reject duplicate nicknames in a room. The newest tab takes over
    a session. The administrator can reassign a lost player's identity to a new
    session.
-9. **Rounds and retention:** reshuffle turn order each round. Delete rooms,
+9. **Rounds and retention:** reshuffle turn order each round, never repeating the
+   previous round's order. Delete rooms,
    including prize history, after 30 days of inactivity.
 10. **Playing administrator:** trusted-host policy. Administrator views show
     answers and pairs; the player view hides them.

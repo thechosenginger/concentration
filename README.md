@@ -120,9 +120,10 @@ it once everyone is back.
    - A match wins a prize and gives you another 15 seconds.
    - The mystery square shows a silly instruction for everyone and pauses your timer.
    - When solving you have 30 seconds and one answer. A wrong answer ends your turn,
-     but you keep your prizes.
+     but you keep your prizes. Every guess appears in the guess list for everyone.
+   - Prizes count for the current round; everyone starts the next round with none.
 3. Once every square is uncovered, players take turns solving until someone wins
    the big prize.
 
 If you refresh or lose your connection, you rejoin automatically. If you join
-mid-round, you play from the next round.
+mid-round, you are added to the end of the turn order and play this round.

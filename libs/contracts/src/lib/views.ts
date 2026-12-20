@@ -55,6 +55,15 @@ export type LastOutcome =
   | { kind: 'skipped'; playerId: string }
   | { kind: 'solved'; playerId: string; answer: string };
 
+/** One solving attempt, shown to everyone. */
+export interface GuessView {
+  playerId: string;
+  nickname: string;
+  answer: string;
+  correct: boolean;
+  at: number;
+}
+
 export interface RoundView {
   number: number;
   phase: RoundPhase;
@@ -69,6 +78,8 @@ export interface RoundView {
   activeModifiers: string[];
   winnerId: string | null;
   lastOutcome: LastOutcome | null;
+  /** Every answer submitted this round, oldest first. */
+  guesses: GuessView[];
 }
 
 export type PauseReason = 'admin' | 'notEnoughPlayers';

@@ -107,14 +107,35 @@ describe('round setup', () => {
     expect(error(applyAdminCommand(badLayout, ADMIN, { type: 'startRound' }, ctx))).toMatch(/25 squares/);
   });
 
-  it('rejects duplicate nicknames and lets late arrivals wait for the next round', () => {
+  it('rejects duplicate nicknames and adds late arrivals to the end of the current turn order', () => {
     const { ctx, state } = setup(2);
     expect(error(addPlayer(state, '  player 1 ', ctx))).toMatch(/taken/);
 
     const late = addPlayer(state, 'Late', ctx);
-    const lateState = ok(late);
-    expect(lateState.players.find((p) => p.id === late.playerId)?.waiting).toBe(true);
-    expect(lateState.round?.turnOrder).not.toContain(late.playerId);
+    let lateState = ok(late);
+    const lateId = late.playerId as string;
+    expect(lateState.players.find((p) => p.id === lateId)?.waiting).toBe(false);
+    expect(lateState.round?.turnOrder).toEqual([...(state.round?.turnOrder ?? []), lateId]);
+
+    // Once connected, they get a turn after everyone already playing.
+    lateState = ok(setConnected(lateState, lateId, true, ctx));
+    lateState = ok(play(lateState, ctx, { type: 'chooseSolve' }));
+    lateState = ok(play(lateState, ctx, { type: 'submitAnswer', answer: 'nope' }));
+    lateState = ok(play(lateState, ctx, { type: 'chooseSolve' }));
+    lateState = ok(play(lateState, ctx, { type: 'submitAnswer', answer: 'nope again' }));
+    expect(active(lateState)).toBe(lateId);
+  });
+
+  it('never repeats the previous round\'s turn order', () => {
+    const { ctx, state: start } = setup(2);
+    let state = start;
+    for (let i = 0; i < 6; i++) {
+      const previous = [...(state.round?.turnOrder ?? [])];
+      state = ok(applyAdminCommand(state, ADMIN, { type: 'endRound' }, ctx));
+      state = ok(applyAdminCommand(state, ADMIN, { type: 'startRound' }, ctx));
+      expect(state.round?.turnOrder).not.toEqual(previous);
+      expect([...(state.round?.turnOrder ?? [])].sort()).toEqual([...previous].sort());
+    }
   });
 
   it('only lets the administrator move pairs, never the mystery square', () => {
@@ -255,6 +276,36 @@ describe('solving', () => {
     state = ok(applyAdminCommand(state, ADMIN, { type: 'acceptLastAnswer' }, ctx));
     expect(state.round?.winnerId).toBe(player);
     expect(state.log.some((entry) => entry.message.includes('accepted'))).toBe(true);
+    expect(state.round?.guesses).toEqual([
+      expect.objectContaining({ playerId: player, answer: 'close enough', correct: true }),
+    ]);
+  });
+
+  it('keeps a running list of every guess for everyone to see', () => {
+    const { ctx, state: start, ids } = setup();
+    const answer = findPuzzle(start.round?.puzzleId as string)?.answers[0] as string;
+    const [first, second] = start.round?.turnOrder as string[];
+    let state = ok(play(start, ctx, { type: 'chooseSolve' }));
+    state = ok(play(state, ctx, { type: 'submitAnswer', answer: 'wrong one' }));
+    state = ok(play(state, ctx, { type: 'chooseSolve' }));
+    state = ok(play(state, ctx, { type: 'submitAnswer', answer }));
+
+    const view = projectView(state, { playerId: ids[2], isAdmin: false }, 1, ctx.now);
+    expect(view.round?.guesses).toEqual([
+      expect.objectContaining({ playerId: first, answer: 'wrong one', correct: false }),
+      expect.objectContaining({ playerId: second, answer, correct: true }),
+    ]);
+
+    // A new round starts with an empty list.
+    state = ok(applyAdminCommand(state, ADMIN, { type: 'startRound' }, ctx));
+    expect(state.round?.guesses).toEqual([]);
+  });
+
+  it('treats rooms stored before guesses existed as having none', () => {
+    const { ctx, state: start, ids } = setup();
+    const state = structuredClone(start);
+    delete state.round?.guesses;
+    expect(projectView(state, { playerId: ids[0], isAdmin: false }, 1, ctx.now).round?.guesses).toEqual([]);
   });
 });
 
@@ -295,6 +346,20 @@ describe('endgame', () => {
 });
 
 describe('prizes', () => {
+  it('clears everyone\'s won prizes when a new round starts', () => {
+    const { ctx, state: start } = setup();
+    let state = matchPair(start, ctx);
+    expect(state.awards).toHaveLength(1);
+    const quantityAfterAward = state.config.prizes.reduce((sum, p) => sum + p.quantity, 0);
+
+    state = ok(applyAdminCommand(state, ADMIN, { type: 'endRound' }, ctx));
+    expect(state.awards).toHaveLength(1); // still shown on the results screen
+    state = ok(applyAdminCommand(state, ADMIN, { type: 'startRound' }, ctx));
+    expect(state.awards).toEqual([]);
+    // The prize pool is not restocked.
+    expect(state.config.prizes.reduce((sum, p) => sum + p.quantity, 0)).toBe(quantityAfterAward);
+  });
+
   it('awards "no prize left" once the pool is empty', () => {
     const { ctx, state: start } = setup();
     let state = ok(applyAdminCommand(start, ADMIN, { type: 'configure', config: { prizes: [] } }, ctx));
