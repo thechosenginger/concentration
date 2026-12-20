@@ -9,13 +9,14 @@ let server: MongoMemoryServer;
 let repository: MongoRoomRepository;
 
 beforeAll(async () => {
-  server = await MongoMemoryServer.create();
+  // First launch can be slow (e.g. macOS scanning the downloaded binary).
+  server = await MongoMemoryServer.create({ instance: { launchTimeout: 60_000 } });
   repository = await MongoRoomRepository.connect(server.getUri(), 'test');
 });
 
 afterAll(async () => {
-  await repository.onModuleDestroy();
-  await server.stop();
+  await repository?.onModuleDestroy();
+  await server?.stop();
 });
 
 function record(code: string, updatedAt = new Date()): RoomRecord {
