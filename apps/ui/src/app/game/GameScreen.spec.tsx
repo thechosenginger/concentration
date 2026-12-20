@@ -80,6 +80,21 @@ describe('GameScreen', () => {
     expect(items.map((li) => li.textContent)).toEqual(['“Teabag”Ann · Not it', '“Tea time”Bob · Not it']);
   });
 
+  it('shows the mystery modifier above the board for the rest of the round', () => {
+    const modifier = 'For the rest of the round, speak like a pirate.';
+    const { rerender } = render(
+      <GameScreen connection={connection()} view={view({ round: { ...round, activeModifiers: [modifier] } })} />,
+    );
+    const banner = screen.getByText('Mystery modifier in effect').closest('[role="alert"]') as HTMLElement;
+    expect(banner).toHaveTextContent(modifier);
+    // It comes before the board, so phones see it without scrolling.
+    const board = screen.getByRole('grid', { name: 'Game board' });
+    expect(banner.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    rerender(<GameScreen connection={connection()} view={view({ round: { ...round, activeModifiers: [modifier], phase: 'finished' } })} />);
+    expect(screen.queryByText('Mystery modifier in effect')).toBeNull();
+  });
+
   it('says when nobody has guessed yet', () => {
     render(<GameScreen connection={connection()} view={view()} />);
     expect(screen.getByText('No guesses yet.')).toBeInTheDocument();

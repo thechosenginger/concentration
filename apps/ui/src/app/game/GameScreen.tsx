@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useState } from 'react';
-import { Alert, Box, Button, Chip, Snackbar, Stack, Typography } from '@mui/material';
+import { Alert, AlertTitle, Box, Button, Chip, Snackbar, Stack, Typography } from '@mui/material';
 import { Command, LastOutcome, RoomView, isAdminView } from '@concentration/contracts';
 import { RoomConnection } from '../lib/useRoom';
 import { AnswerForm } from './AnswerForm';
@@ -130,6 +130,21 @@ export function GameScreen({ connection, view, sidebar, showSpoilers }: GameScre
 
               {round.timer && round.phase !== 'finished' && <TimerBar timer={round.timer} serverNow={connection.serverNow} />}
 
+              {round.activeModifiers.length > 0 && round.phase !== 'finished' && (
+                <Alert severity="warning" icon={<span aria-hidden>❓</span>} sx={{ mb: 1 }}>
+                  <AlertTitle>Mystery modifier in effect</AlertTitle>
+                  {round.activeModifiers.length === 1 ? (
+                    <Typography sx={{ fontWeight: 600 }}>{round.activeModifiers[0]}</Typography>
+                  ) : (
+                    <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+                      {round.activeModifiers.map((m, i) => (
+                        <Typography component="li" key={i} sx={{ fontWeight: 600 }}>{m}</Typography>
+                      ))}
+                    </Box>
+                  )}
+                </Alert>
+              )}
+
               {myTurn && round.phase === 'picking' && (
                 <Button
                   variant="contained"
@@ -152,13 +167,6 @@ export function GameScreen({ connection, view, sidebar, showSpoilers }: GameScre
                 onSelect={(square) => send({ type: 'selectSquare', square })}
                 spoilers={spoilers}
               />
-
-              {round.activeModifiers.length > 0 && (
-                <Box sx={{ mt: 2 }}>
-                  <Typography variant="subtitle1" component="h2">Mystery modifiers in effect</Typography>
-                  <ul>{round.activeModifiers.map((m, i) => <li key={i}>{m}</li>)}</ul>
-                </Box>
-              )}
 
               <GuessList guesses={round.guesses ?? []} />
             </>

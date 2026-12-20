@@ -274,6 +274,7 @@ refreshes and supported interruptions without losing prizes or board state.
 - [x] Never repeat the previous round's turn order.
 - [x] Let people who join mid-round play at the end of the turn order.
 - [x] Clear everyone's won prizes when a new round starts (the prize pool is not restocked).
+- [x] Show active mystery modifiers in a banner above the board for the rest of the round.
 
 ## Resolved decisions
 
