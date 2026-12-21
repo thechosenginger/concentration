@@ -446,6 +446,7 @@ function resolvePair(state: GameState, ctx: EngineContext) {
   showMessage(state, {
     kind: 'prize',
     playerId,
+    cardId: round.squares[a].cardId ?? undefined,
     awardId: award?.id,
     prizeName: award?.prizeName,
     description: award?.description,

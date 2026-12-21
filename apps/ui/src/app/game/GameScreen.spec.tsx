@@ -39,11 +39,12 @@ function view(overrides: Partial<RoomView> = {}): RoomView {
   };
 }
 
-function connection(): RoomConnection {
+function connection(overrides: Partial<RoomConnection> = {}): RoomConnection {
   return {
     view: null,
     status: 'connected',
     send: jest.fn().mockResolvedValue({ ok: false, error: "It isn't your turn." }),
+    ...overrides,
     serverNow: () => 0,
     reconnect: jest.fn(),
   };
@@ -109,6 +110,33 @@ describe('GameScreen', () => {
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveTextContent('found a match!');
     expect(dialog).not.toHaveTextContent(/prize left/i);
+  });
+
+  it('celebrates a match with the character, the prize and a Continue button', () => {
+    const message = { kind: 'prize' as const, playerId: 'ann', prizeName: 'Gift card', cardImage: '/c/rudolph.jpg?v=2' };
+    const send = jest.fn().mockResolvedValue({ ok: true });
+    render(<GameScreen connection={connection({ send })} view={view({ round: { ...round, phase: 'prizeMessage', timer: null, message } })} />);
+    const dialog = screen.getByRole('dialog', { name: 'Match!' });
+    expect(dialog).toHaveTextContent('Ann found a match!');
+    expect(dialog).toHaveTextContent('Gift card');
+    expect(screen.getByRole('img', { name: 'The matched card' })).toHaveAttribute('src', '/c/rudolph.jpg?v=2');
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(send).toHaveBeenCalledWith({ type: 'dismissMessage' });
+  });
+
+  it('tells other players who they are waiting for', () => {
+    const message = { kind: 'prize' as const, playerId: 'ann', prizeName: 'Cash' };
+    render(<GameScreen connection={connection()} view={view({ you: { playerId: 'bob', isAdmin: false }, round: { ...round, phase: 'prizeMessage', timer: null, message } })} />);
+    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+    expect(screen.getByRole('dialog')).toHaveTextContent('Waiting for Ann to continue…');
+  });
+
+  it('shows the mystery instruction in its own pop-up', () => {
+    const message = { kind: 'mystery' as const, playerId: 'ann', instruction: 'Speak like a pirate.' };
+    render(<GameScreen connection={connection()} view={view({ round: { ...round, phase: 'mysteryMessage', timer: null, message } })} />);
+    const dialog = screen.getByRole('dialog', { name: 'Mystery square!' });
+    expect(dialog).toHaveTextContent('Ann found the mystery square!');
+    expect(dialog).toHaveTextContent('Speak like a pirate.');
   });
 
   it('shows the rules in the waiting room', () => {

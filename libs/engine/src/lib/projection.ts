@@ -1,5 +1,6 @@
 import {
   AdminRoomView,
+  MessageView,
   RoomView,
   RoundView,
   SquareView,
@@ -50,7 +51,7 @@ function roundView(round: RoundState, now: number): RoundView {
           totalMs: timer.totalMs,
         }
       : null,
-    message: round.message ? { ...round.message } : null,
+    message: round.message ? projectMessage(round.message) : null,
     activeModifiers: [...round.activeModifiers],
     winnerId: round.winnerId,
     lastOutcome: round.lastOutcome ? { ...round.lastOutcome } : null,
@@ -106,4 +107,10 @@ export function projectView(
       configErrors: configErrors(state),
     },
   };
+}
+
+/** Adds the matched character's picture; the card id itself is already public once matched. */
+function projectMessage(message: MessageView): MessageView {
+  if (message.kind !== 'prize' || !message.cardId) return { ...message };
+  return { ...message, cardImage: findCard(message.cardId)?.image };
 }

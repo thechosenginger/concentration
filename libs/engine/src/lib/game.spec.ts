@@ -308,6 +308,17 @@ describe('solving', () => {
     expect(state.round?.guesses).toEqual([]);
   });
 
+  it('shows everyone which character was matched', () => {
+    const { ctx, state: start, ids } = setup();
+    const state = matchPair(start, ctx);
+    const message = state.round?.message;
+    expect(message).toMatchObject({ kind: 'prize' });
+    const cardId = message?.kind === 'prize' ? message.cardId : undefined;
+    expect(cardId).toBeTruthy();
+    const view = projectView(state, { playerId: ids[2], isAdmin: false }, 1, ctx.now);
+    expect(view.round?.message).toMatchObject({ kind: 'prize', cardImage: expect.stringContaining('/Characters/') });
+  });
+
   it('treats rooms stored before guesses existed as having none', () => {
     const { ctx, state: start, ids } = setup();
     const state = structuredClone(start);
@@ -388,7 +399,8 @@ describe('prizes', () => {
     state = matchPair(state, ctx);
     expect(state.awards).toEqual([]);
     expect(state.round?.phase).toBe('prizeMessage');
-    expect(state.round?.message).toEqual({ kind: 'prize', playerId: player });
+    expect(state.round?.message).toMatchObject({ kind: 'prize', playerId: player, cardId: expect.any(String) });
+    expect(state.round?.message).not.toHaveProperty('prizeName', expect.anything());
     expect(JSON.stringify(state)).not.toMatch(/No prize left/);
   });
 
