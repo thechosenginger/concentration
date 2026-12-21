@@ -291,6 +291,8 @@ refreshes and supported interruptions without losing prizes or board state.
 - [x] Add 8 Christmas puzzles: Snowfall, Christmas tree, Jingle all the way, White
   Christmas, Santa Claus is coming to town, Under the mistletoe, Up on the
   housetop, Stocking stuffer.
+- [x] Fix laptops stuck on "Connecting" where WebSockets are blocked (poll first, then upgrade).
+- [x] Replace the busy number tiles with plain red/green tiles and white numbers (tools/tiles).
 
 ## Resolved decisions
 
