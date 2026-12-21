@@ -35,6 +35,20 @@ export interface RoomConnection {
   reconnect: () => void;
 }
 
+/**
+ * Starts with HTTP long-polling, which works on every network, and upgrades to
+ * WebSocket where it is allowed. Listing WebSocket first would leave players on
+ * networks that block it (work laptops, VPNs, some security software) stuck on
+ * "Connecting", because this client does not fall back without tryAllTransports.
+ */
+export function socketOptions(roomCode: string, token: string) {
+  return {
+    auth: { roomCode, token },
+    transports: ['polling', 'websocket'],
+    tryAllTransports: true,
+  };
+}
+
 export function useRoom(code: string, token: string | null): RoomConnection {
   const [view, setView] = useState<RoomView | AdminRoomView | null>(null);
   const [status, setStatus] = useState<ConnectionStatus>('connecting');
@@ -44,10 +58,7 @@ export function useRoom(code: string, token: string | null): RoomConnection {
   useEffect(() => {
     if (!token) return;
     setStatus('connecting');
-    const socket: GameSocket = io({
-      auth: { roomCode: code, token },
-      transports: ['websocket', 'polling'],
-    });
+    const socket: GameSocket = io(socketOptions(code, token));
     socketRef.current = socket;
     socket.on('connect', () => setStatus('connected'));
     socket.on('disconnect', (reason) => {
