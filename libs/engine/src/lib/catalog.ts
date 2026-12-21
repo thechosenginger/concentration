@@ -163,7 +163,7 @@ export const DEFAULT_PRIZES = [
   { name: 'Grab a gift', quantity: 2 },
   { name: 'Lotto ticket', quantity: 3 },
   { name: 'You won a Sweet Treat', quantity: 2 },
-  { name: '$2 cash', quantity: 4 },
+  { name: 'Cash', quantity: 4 },
 ];
 
 export const DEFAULT_BIG_PRIZE = { name: 'Big Prize' };
