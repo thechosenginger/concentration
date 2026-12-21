@@ -117,6 +117,12 @@ Montserrat fonts. To add or change one:
 You can also drop in an image made elsewhere, as long as it is 1200x1000 PNG
 with an opaque name; the catalog tests check the size.
 
+**Whenever you change an existing image** (a puzzle, a character card or the
+number tiles in `tools/tiles/draw_tiles.py`), bump `ASSET_VERSION` in
+[`libs/contracts/src/lib/cards.ts`](./libs/contracts/src/lib/cards.ts). Image
+URLs end in `?v=<version>`, so bumping it makes every browser download the new
+pictures instead of showing a saved copy.
+
 ## Hosting on Heroku with MongoDB Atlas
 
 1. Create a free **MongoDB Atlas** M0 cluster, a database user, and allow access

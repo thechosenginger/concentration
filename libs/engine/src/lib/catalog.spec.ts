@@ -1,6 +1,12 @@
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
-import { CARD_CATALOG, CARD_BACK_IMAGE, normalizeAnswer } from '@concentration/contracts';
+import {
+  ASSET_VERSION,
+  CARD_CATALOG,
+  CARD_BACK_IMAGE,
+  assetPath,
+  normalizeAnswer,
+} from '@concentration/contracts';
 import { PUZZLES } from './catalog';
 
 const assetRoot = join(__dirname, '../../../../apps/ui/src');
@@ -11,12 +17,12 @@ describe('catalog', () => {
     ...CARD_CATALOG.map((c) => c.image),
     CARD_BACK_IMAGE,
   ])('%s exists', (image) => {
-    expect(existsSync(join(assetRoot, image))).toBe(true);
+    expect(existsSync(join(assetRoot, assetPath(image)))).toBe(true);
   });
 
   it('does not reveal answers in puzzle image names', () => {
     for (const puzzle of PUZZLES) {
-      expect(puzzle.image).toMatch(/\/puzzle-\d+\.png$/);
+      expect(assetPath(puzzle.image)).toMatch(/\/puzzle-\d+\.png$/);
     }
   });
 
@@ -31,12 +37,26 @@ describe('catalog', () => {
     }
   });
 
-  it('draws every puzzle at full size in the board\'s 6:5 shape', () => {
+  it("draws every puzzle at full size in the board's 6:5 shape", () => {
     for (const puzzle of PUZZLES) {
-      const png = readFileSync(join(assetRoot, puzzle.image));
+      const png = readFileSync(join(assetRoot, assetPath(puzzle.image)));
       const width = png.readUInt32BE(16);
       const height = png.readUInt32BE(20);
-      expect({ image: puzzle.image, width, height }).toEqual({ image: puzzle.image, width: 1200, height: 1000 });
+      expect({ image: puzzle.image, width, height }).toEqual({
+        image: puzzle.image,
+        width: 1200,
+        height: 1000,
+      });
+    }
+  });
+
+  it('versions every image URL so browsers fetch changed pictures', () => {
+    for (const url of [
+      ...PUZZLES.map((p) => p.image),
+      ...CARD_CATALOG.map((c) => c.image),
+      CARD_BACK_IMAGE,
+    ]) {
+      expect(url).toMatch(new RegExp(`\\?v=${ASSET_VERSION}$`));
     }
   });
 });
