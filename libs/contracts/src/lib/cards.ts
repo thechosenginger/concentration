@@ -25,6 +25,11 @@ export const CARD_CATALOG: readonly CardDefinition[] = [
 
 export const CARD_BACK_IMAGE = `${christmas}/Christmas_Back.png`;
 
+/** The numbered Christmas tile shown on a covered square (1-25). */
+export function tileImage(square: number): string {
+  return `${christmas}/Tiles/tile-${String(square).padStart(2, '0')}.jpg`;
+}
+
 export function findCard(id: string): CardDefinition | undefined {
   return CARD_CATALOG.find((card) => card.id === id);
 }

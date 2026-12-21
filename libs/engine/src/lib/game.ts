@@ -446,11 +446,17 @@ function resolvePair(state: GameState, ctx: EngineContext) {
   showMessage(state, {
     kind: 'prize',
     playerId,
-    awardId: award.id,
-    prizeName: award.prizeName,
-    description: award.description,
+    awardId: award?.id,
+    prizeName: award?.prizeName,
+    description: award?.description,
   }, 'prizeMessage', ctx);
-  log(state, ctx, `${award.nickname} found a match and won ${award.prizeName}.`);
+  log(
+    state,
+    ctx,
+    award
+      ? `${award.nickname} found a match and won ${award.prizeName}.`
+      : `${nickname(state, playerId)} found a match. This round's prizes have all been won.`,
+  );
 }
 
 function showMessage(
@@ -468,18 +474,32 @@ function showMessage(
     : makeTimer(state, 'message', MESSAGE_AUTO_DISMISS_MS, ctx);
 }
 
+function fullPrizePool(state: GameState): Record<string, number> {
+  return Object.fromEntries(state.config.prizes.map((p) => [p.id, p.quantity]));
+}
+
+/**
+ * Draws one prize from this round's pool, weighted by how many of each are
+ * left. Returns null once the round's prizes are gone.
+ */
 function drawMatchPrize(state: GameState, playerId: string, ctx: EngineContext) {
-  const available = state.config.prizes.filter((p) => p.quantity > 0);
-  const prize = available.length ? pick(ctx.random, available) : null;
-  if (prize) prize.quantity -= 1;
+  const round = state.round as RoundState;
+  // Rounds stored before per-round pools existed start from the full pool.
+  const left = (round.prizesLeft ??= fullPrizePool(state));
+  const tickets = state.config.prizes.flatMap((p) =>
+    Array.from({ length: Math.max(0, left[p.id] ?? 0) }, () => p),
+  );
+  if (!tickets.length) return null;
+  const prize = pick(ctx.random, tickets);
+  left[prize.id] -= 1;
   const award = {
     id: ctx.newId(),
     playerId,
     nickname: nickname(state, playerId),
-    round: (state.round as RoundState).number,
-    kind: prize ? ('match' as const) : ('none' as const),
-    prizeName: prize ? prize.name : 'No prize left',
-    description: prize?.description,
+    round: round.number,
+    kind: 'match' as const,
+    prizeName: prize.name,
+    description: prize.description,
     awardedAt: ctx.now,
   };
   state.awards.push(award);
@@ -752,6 +772,7 @@ function startRound(state: GameState, ctx: EngineContext) {
     lastOutcome: null,
     lastWrongAnswer: null,
     guesses: [],
+    prizesLeft: fullPrizePool(state),
   };
   const first = state.round.turnOrder.find((id) => connected.some((p) => p.id === id));
   startTurn(state, first as string, ctx);

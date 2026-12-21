@@ -18,7 +18,9 @@ export function MessageDialog({ message, playerName, canDismiss, onDismiss }: Me
       <DialogContent>
         {isPrize ? (
           <>
-            <Typography variant="h5" component="p" gutterBottom>{message.prizeName}</Typography>
+            {message.prizeName && (
+              <Typography variant="h5" component="p" gutterBottom>{message.prizeName}</Typography>
+            )}
             {message.description && <Typography>{message.description}</Typography>}
           </>
         ) : (

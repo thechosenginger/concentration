@@ -45,7 +45,8 @@ export interface TimerView {
 }
 
 export type MessageView =
-  | { kind: 'prize'; playerId: string; awardId: string; prizeName: string; description?: string }
+  /** A match; prizeName and awardId are missing when this round's prizes have run out. */
+  | { kind: 'prize'; playerId: string; awardId?: string; prizeName?: string; description?: string }
   | { kind: 'mystery'; playerId: string; instruction: string };
 
 export type LastOutcome =

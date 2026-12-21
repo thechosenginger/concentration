@@ -5,7 +5,7 @@ import {
   SOLVE_MS,
   normalizeAnswer,
 } from '@concentration/contracts';
-import { findPuzzle } from './catalog';
+import { DEFAULT_PRIZES, findPuzzle } from './catalog';
 import {
   addPlayer,
   applyAdminCommand,
@@ -155,13 +155,17 @@ describe('turns', () => {
   it('awards a prize on a match, then gives the same player a fresh decision timer', () => {
     const { ctx, state: start } = setup();
     const player = active(start);
-    const prizesBefore = start.config.prizes.reduce((sum, p) => sum + p.quantity, 0);
+    const left = (s: typeof start) => Object.values(s.round?.prizesLeft ?? {}).reduce((sum, n) => sum + n, 0);
+    const configured = start.config.prizes.reduce((sum, p) => sum + p.quantity, 0);
+    expect(left(start)).toBe(configured);
 
     let state = matchPair(start, ctx);
     expect(state.round?.phase).toBe('prizeMessage');
     expect(state.awards).toHaveLength(1);
     expect(state.awards[0]).toMatchObject({ playerId: player, kind: 'match' });
-    expect(state.config.prizes.reduce((sum, p) => sum + p.quantity, 0)).toBe(prizesBefore - 1);
+    expect(left(state)).toBe(configured - 1);
+    // The configured amounts are the per-round stock and never go down.
+    expect(state.config.prizes.reduce((sum, p) => sum + p.quantity, 0)).toBe(configured);
 
     state = ok(play(state, ctx, { type: 'dismissMessage' }));
     expect(active(state)).toBe(player);
@@ -346,37 +350,67 @@ describe('endgame', () => {
 });
 
 describe('prizes', () => {
-  it('clears everyone\'s won prizes when a new round starts', () => {
+  it('clears won prizes and refills the pool when a new round starts', () => {
     const { ctx, state: start } = setup();
     let state = matchPair(start, ctx);
     expect(state.awards).toHaveLength(1);
-    const quantityAfterAward = state.config.prizes.reduce((sum, p) => sum + p.quantity, 0);
 
     state = ok(applyAdminCommand(state, ADMIN, { type: 'endRound' }, ctx));
     expect(state.awards).toHaveLength(1); // still shown on the results screen
     state = ok(applyAdminCommand(state, ADMIN, { type: 'startRound' }, ctx));
     expect(state.awards).toEqual([]);
-    // The prize pool is not restocked.
-    expect(state.config.prizes.reduce((sum, p) => sum + p.quantity, 0)).toBe(quantityAfterAward);
+    expect(state.round?.prizesLeft).toEqual(
+      Object.fromEntries(state.config.prizes.map((p) => [p.id, p.quantity])),
+    );
   });
 
-  it('awards "no prize left" once the pool is empty', () => {
+  it('hands out exactly the configured prizes when every pair is matched', () => {
+    const { ctx, state: start } = setup();
+    let state = start;
+    for (let i = 0; i < 12; i++) {
+      state = matchPair(state, ctx);
+      state = ok(play(state, ctx, { type: 'dismissMessage' }));
+    }
+    const counts: Record<string, number> = {};
+    for (const award of state.awards) counts[award.prizeName] = (counts[award.prizeName] ?? 0) + 1;
+    expect(counts).toEqual(Object.fromEntries(DEFAULT_PRIZES.map((p) => [p.name, p.quantity])));
+  });
+
+  it('shows a plain match, with no award, once the round\'s prizes run out', () => {
     const { ctx, state: start } = setup();
     let state = ok(applyAdminCommand(start, ADMIN, { type: 'configure', config: { prizes: [] } }, ctx));
+    state = ok(applyAdminCommand(state, ADMIN, { type: 'endRound' }, ctx));
+    state = ok(applyAdminCommand(state, ADMIN, { type: 'startRound' }, ctx));
+    const player = active(state);
     state = matchPair(state, ctx);
-    expect(state.awards[0]).toMatchObject({ kind: 'none', prizeName: 'No prize left' });
+    expect(state.awards).toEqual([]);
+    expect(state.round?.phase).toBe('prizeMessage');
+    expect(state.round?.message).toEqual({ kind: 'prize', playerId: player });
+    expect(JSON.stringify(state)).not.toMatch(/No prize left/);
+  });
+
+  it('starts stored rounds without a per-round pool from the full pool', () => {
+    const { ctx, state: start } = setup();
+    const state = structuredClone(start);
+    delete state.round?.prizesLeft;
+    const after = matchPair(state, ctx);
+    expect(after.awards[0]).toMatchObject({ kind: 'match' });
   });
 });
 
 describe('prize editing', () => {
-  it('applies quantity edits relative to awards made while editing', () => {
+  it('applies per-round amount edits from the next round', () => {
     const { ctx, state: start } = setup();
-    const prizes = start.config.prizes.map((p) => ({ ...p, quantity: p.quantity + 1, previousQuantity: p.quantity }));
-    let state = start;
-    state.config.prizes = [{ ...state.config.prizes[0], quantity: 1 }];
-    state = matchPair(state, ctx); // awards the only remaining unit of prize 0
-    state = ok(applyAdminCommand(state, ADMIN, { type: 'configure', config: { prizes: [prizes[0]] } }, ctx));
-    expect(state.config.prizes[0].quantity).toBe(1);
+    const first = start.config.prizes[0];
+    let state = ok(applyAdminCommand(start, ADMIN, {
+      type: 'configure',
+      config: { prizes: [{ ...first, quantity: 7, previousQuantity: first.quantity }] },
+    }, ctx));
+    expect(state.config.prizes).toEqual([expect.objectContaining({ id: first.id, quantity: 7 })]);
+    expect(state.round?.prizesLeft?.[first.id]).toBe(first.quantity); // this round is unchanged
+    state = ok(applyAdminCommand(state, ADMIN, { type: 'endRound' }, ctx));
+    state = ok(applyAdminCommand(state, ADMIN, { type: 'startRound' }, ctx));
+    expect(state.round?.prizesLeft).toEqual({ [first.id]: 7 });
   });
 });
 

@@ -5,6 +5,7 @@ import { RoomConnection } from '../lib/useRoom';
 import { AnswerForm } from './AnswerForm';
 import { Board } from './Board';
 import { GuessList } from './GuessList';
+import { HowToPlayButton, WaitingRoomRules } from './HowToPlay';
 import { MessageDialog } from './MessageDialog';
 import { PlayersPanel } from './PlayersPanel';
 import { TimerBar } from './TimerBar';
@@ -84,11 +85,14 @@ export function GameScreen({ connection, view, sidebar, showSpoilers }: GameScre
           <Chip label={`Room ${view.code}`} size="small" />
           {round && <Chip label={`Round ${round.number}`} size="small" sx={{ ml: 1 }} />}
         </Typography>
-        {view.meetingLink && (
-          <Button variant="outlined" href={view.meetingLink} target="_blank" rel="noopener noreferrer">
-            Join Call
-          </Button>
-        )}
+        <Stack direction="row" spacing={1}>
+          {round && <HowToPlayButton />}
+          {view.meetingLink && (
+            <Button variant="outlined" href={view.meetingLink} target="_blank" rel="noopener noreferrer">
+              Join Call
+            </Button>
+          )}
+        </Stack>
       </Stack>
 
       <Stack spacing={1} sx={{ mb: 1 }}>
@@ -98,7 +102,10 @@ export function GameScreen({ connection, view, sidebar, showSpoilers }: GameScre
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: sidebar ? '1fr 420px' : '1fr 300px' } }}>
         <Box>
           {!round ? (
-            <Alert severity="info">Waiting for the host to start the game…</Alert>
+            <>
+              <Alert severity="info">Waiting for the host to start the game…</Alert>
+              <WaitingRoomRules />
+            </>
           ) : (
             <>
               <Box aria-live="polite" sx={{ mb: 1, minHeight: 32 }}>
@@ -128,7 +135,9 @@ export function GameScreen({ connection, view, sidebar, showSpoilers }: GameScre
                 )}
               </Box>
 
-              {round.timer && round.phase !== 'finished' && <TimerBar timer={round.timer} serverNow={connection.serverNow} />}
+              {round.timer && round.timer.kind !== 'resolve' && round.phase !== 'finished' && (
+                <TimerBar timer={round.timer} serverNow={connection.serverNow} />
+              )}
 
               {round.activeModifiers.length > 0 && round.phase !== 'finished' && (
                 <Alert severity="warning" icon={<span aria-hidden>❓</span>} sx={{ mb: 1 }}>

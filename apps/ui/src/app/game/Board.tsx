@@ -1,5 +1,5 @@
 import { Box, ButtonBase, Typography } from '@mui/material';
-import { CARD_BACK_IMAGE, SquareView } from '@concentration/contracts';
+import { SquareView, tileImage } from '@concentration/contracts';
 
 const COLUMNS = 5;
 
@@ -82,7 +82,7 @@ export function Board({
                   inset: '2px',
                   borderRadius: 1,
                   backgroundColor: faceUp ? 'common.white' : 'primary.main',
-                  backgroundImage: `url(${faceUp ? square.cardImage : CARD_BACK_IMAGE})`,
+                  backgroundImage: `url(${faceUp ? square.cardImage : tileImage(square.square)})`,
                   backgroundSize: faceUp ? 'contain' : 'cover',
                   backgroundPosition: 'center',
                   backgroundRepeat: 'no-repeat',
@@ -97,20 +97,6 @@ export function Board({
                   },
                 }}
               >
-                <Typography
-                  component="span"
-                  sx={{
-                    position: 'absolute',
-                    top: 4,
-                    left: 6,
-                    fontWeight: 700,
-                    fontSize: 'clamp(0.8rem, 2.5vw, 1.4rem)',
-                    color: 'common.white',
-                    textShadow: '0 0 4px rgba(0,0,0,0.9)',
-                  }}
-                >
-                  {square.square}
-                </Typography>
                 {spoilers && !faceUp && (
                   <Typography
                     component="span"

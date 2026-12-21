@@ -23,4 +23,15 @@ describe('Board', () => {
     rerender(<Board puzzleImage="/p.png" squares={squares} canSelect={false} onSelect={onSelect} />);
     expect(screen.getByRole('button', { name: 'Square 3' })).toBeDisabled();
   });
+
+  it('shows each covered square as its own numbered tile, with no extra number on top', () => {
+    render(<Board puzzleImage="/p.png" squares={squares} canSelect onSelect={jest.fn()} />);
+    const square3 = screen.getByRole('button', { name: 'Square 3, select' });
+    const image = (el: HTMLElement) => getComputedStyle(el).backgroundImage;
+    expect(image(square3)).toContain('/Tiles/tile-03.jpg');
+    expect(image(screen.getByRole('button', { name: 'Square 25, select' }))).toContain('/Tiles/tile-25.jpg');
+    expect(square3.textContent).toBe('');
+    // A face-up card shows the card, not the tile.
+    expect(image(screen.getByRole('button', { name: 'Square 2, card face up' }))).toContain('/card.png');
+  });
 });

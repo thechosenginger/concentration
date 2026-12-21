@@ -28,15 +28,15 @@ export function findPuzzle(id: string): PuzzleDefinition | undefined {
   return PUZZLES.find((puzzle) => puzzle.id === id);
 }
 
+/** Prizes for one round; the pool refills at the start of every round. 12 pairs, so 12 prizes. */
 export const DEFAULT_PRIZES = [
-  { name: '$10 gift card', quantity: 2 },
-  { name: '$5 gift card', quantity: 1 },
+  { name: 'Gift card', quantity: 2 },
+  { name: 'Grab a gift', quantity: 1 },
+  { name: 'Lotto ticket', quantity: 4 },
   { name: '$2 cash', quantity: 5 },
-  { name: '$1 lotto ticket', quantity: 3 },
-  { name: '$5 lotto ticket', quantity: 1 },
 ];
 
-export const DEFAULT_BIG_PRIZE = { name: '$25 cash' };
+export const DEFAULT_BIG_PRIZE = { name: 'Big Prize' };
 
 /** Placeholders until the real modifier list is supplied. */
 export const DEFAULT_MODIFIERS = [

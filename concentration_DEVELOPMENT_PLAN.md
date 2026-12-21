@@ -81,8 +81,8 @@ engine. The existing API is a starter, not a multiplayer implementation.
 - Ignore capitalization, extra spaces, and punctuation.
 - Support alternative accepted answers, defined alongside each bundled puzzle.
 - Do not introduce fuzzy matching or automatic typo acceptance.
-- Randomly draw match prizes from a configured pool with limited quantities.
-- Decrement a prize's available quantity when it is awarded.
+- Randomly draw match prizes, weighted by quantity, from a per-round pool.
+- Refill the pool to its configured quantities when each round starts.
 - Configure the puzzle's big prize separately.
 - Record prize ownership for the current round; won prizes clear when the next
   round starts. There are no points or leaderboard.
@@ -275,6 +275,13 @@ refreshes and supported interruptions without losing prizes or board state.
 - [x] Let people who join mid-round play at the end of the turn order.
 - [x] Clear everyone's won prizes when a new round starts (the prize pool is not restocked).
 - [x] Show active mystery modifiers in a banner above the board for the rest of the round.
+- [x] Show the rules in the waiting room and from a How to play button during a game.
+- [x] Use the numbered Christmas tiles as the covered squares (no number overlay).
+- [x] Hide the countdown bar while a mismatched pair is shown.
+- [x] Make prize amounts per round: the pool refills each round, draws are weighted
+  by quantity, and default prizes are Gift card x2, Grab a gift x1, Lotto ticket x4,
+  $2 cash x5. The default big prize is "Big Prize".
+- [x] Show a plain match (no "No prize left") once a round's prizes run out.
 
 ## Resolved decisions
 
@@ -288,8 +295,8 @@ refreshes and supported interruptions without losing prizes or board state.
    timer then resumes and expires normally.
 5. **Fewer than two connected players:** auto-pause the round; the administrator
    resumes it.
-6. **Prize pool smaller than 12:** a round may start anyway. Once the pool is
-   empty, a match shows "no prize left".
+6. **Prize pool smaller than 12:** a round may start anyway. Once the round's
+   pool is empty, a match shows the match message with no prize.
 7. **Modifiers:** visible to everyone and in effect for the rest of the round.
 8. **Identity:** reject duplicate nicknames in a room. The newest tab takes over
    a session. The administrator can reassign a lost player's identity to a new

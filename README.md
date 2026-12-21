@@ -100,7 +100,8 @@ token hashes, so store them privately.
 2. Share the **Player invite link** (or room code) with each household.
 3. On the **Setup** tab, choose the puzzle, arrange pairs (the mystery square
    stays in place), and edit prizes, the big prize, mystery modifiers, and the
-   video call link.
+   video call link. Prize amounts are per round: the pool refills when each
+   round starts, and each match draws one prize, so 12 prizes cover a full round.
 4. To play as well, enter a nickname on the **Players** tab. As host you can see
    answers and hidden cards, so play on the honor system.
 5. Start the round when at least two players are connected. During play you can
@@ -124,6 +125,8 @@ it once everyone is back.
    - Prizes count for the current round; everyone starts the next round with none.
 3. Once every square is uncovered, players take turns solving until someone wins
    the big prize.
+
+The rules are shown in the waiting room and under **How to play** during a game.
 
 If you refresh or lose your connection, you rejoin automatically. If you join
 mid-round, you are added to the end of the turn order and play this round.

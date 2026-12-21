@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { RoomView, RoundView } from '@concentration/contracts';
 import { RoomConnection } from '../lib/useRoom';
 import { GameScreen } from './GameScreen';
@@ -93,6 +93,42 @@ describe('GameScreen', () => {
 
     rerender(<GameScreen connection={connection()} view={view({ round: { ...round, activeModifiers: [modifier], phase: 'finished' } })} />);
     expect(screen.queryByText('Mystery modifier in effect')).toBeNull();
+  });
+
+  it('hides the timer bar while a pair is being shown', () => {
+    const resolving = { ...round, phase: 'resolving' as const, timer: { kind: 'resolve' as const, deadline: null, remainingMs: 3_000, totalMs: 3_000 } };
+    const { rerender } = render(<GameScreen connection={connection()} view={view({ round: resolving })} />);
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    rerender(<GameScreen connection={connection()} view={view()} />);
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+  });
+
+  it('shows a plain match when the round has no prizes left', () => {
+    const message = { kind: 'prize' as const, playerId: 'ann' };
+    render(<GameScreen connection={connection()} view={view({ round: { ...round, phase: 'prizeMessage', timer: null, message } })} />);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('found a match!');
+    expect(dialog).not.toHaveTextContent(/prize left/i);
+  });
+
+  it('shows the rules in the waiting room', () => {
+    render(<GameScreen connection={connection()} view={view({ round: null })} />);
+    expect(screen.getByText('Waiting for the host to start the game…')).toBeInTheDocument();
+    const rules = screen.getByRole('region', { name: 'How to play' });
+    expect(rules).toHaveTextContent('15 seconds to pick two squares');
+    expect(rules).toHaveTextContent('30 seconds and one guess');
+    expect(rules).toHaveTextContent('face-up for 3 seconds');
+    expect(screen.queryByRole('button', { name: 'How to play' })).toBeNull();
+  });
+
+  it('opens the rules from the header during a round', async () => {
+    render(<GameScreen connection={connection()} view={view()} />);
+    expect(screen.queryByRole('region', { name: 'How to play' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'How to play' }));
+    const dialog = await screen.findByRole('dialog', { name: 'How to play' });
+    expect(dialog).toHaveTextContent('mystery square');
+    fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('says when nobody has guessed yet', () => {

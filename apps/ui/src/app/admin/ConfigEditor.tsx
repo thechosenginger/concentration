@@ -63,7 +63,8 @@ function PrizesEditor({ view, run }: AdminProps) {
         ))}
         <Button size="small" onClick={() => setDraft([...draft, { id: '', name: '', quantity: 1 }])}>Add prize</Button>
         <Typography variant="body2" color="text.secondary">
-          {draft.reduce((sum, p) => sum + p.quantity, 0)} prizes available.
+          {draft.reduce((sum, p) => sum + p.quantity, 0)} prizes per round (the pool refills every round; 12 covers every pair).
+          Changes apply from the next round.
         </Typography>
       </Stack>
       <SaveBar dirty={dirty} onSave={save} onReset={reset} />

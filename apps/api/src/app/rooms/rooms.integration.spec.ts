@@ -223,7 +223,7 @@ describe('rooms over Socket.IO', () => {
     }
 
     const final = await ann.waitFor((v) => v.round?.phase === 'finished');
-    expect(final.awards.filter((a) => a.kind === 'match' || a.kind === 'none')).toHaveLength(12);
+    expect(final.awards.filter((a) => a.kind === 'match')).toHaveLength(12);
     expect(final.awards.filter((a) => a.kind === 'big')).toHaveLength(1);
     // The participating host's privileged data never reaches other players.
     expect('admin' in final).toBe(false);

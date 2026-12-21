@@ -29,6 +29,7 @@ export interface Prize {
   id: string;
   name: string;
   description?: string;
+  /** How many to hand out per round. */
   quantity: number;
 }
 
@@ -78,6 +79,8 @@ export interface RoundState {
   lastWrongAnswer: { playerId: string; answer: string } | null;
   /** Every answer submitted this round. Missing in rooms stored before it existed. */
   guesses?: GuessView[];
+  /** Prizes still available this round, by prize id. Filled from the config when the round starts. */
+  prizesLeft?: Record<string, number>;
 }
 
 export interface RoomConfig {
