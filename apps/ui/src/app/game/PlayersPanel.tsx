@@ -1,5 +1,62 @@
-import { Box, Chip, List, ListItem, ListItemText, Typography } from '@mui/material';
-import { RoomView } from '@concentration/contracts';
+import {
+  Box,
+  Chip,
+  List,
+  ListItem,
+  ListItemText,
+  Typography,
+} from '@mui/material';
+import { AwardView, RoomView } from '@concentration/contracts';
+
+/** A player's prizes grouped by name, the big prize first, then the most-won. */
+export function tallyPrizes(
+  awards: AwardView[],
+): { name: string; count: number; big: boolean }[] {
+  const tally = new Map<
+    string,
+    { name: string; count: number; big: boolean }
+  >();
+  for (const award of awards) {
+    const key = `${award.kind === 'big'}:${award.prizeName}`;
+    const entry = tally.get(key) ?? {
+      name: award.prizeName,
+      count: 0,
+      big: award.kind === 'big',
+    };
+    entry.count += 1;
+    tally.set(key, entry);
+  }
+  return [...tally.values()].sort(
+    (a, b) =>
+      Number(b.big) - Number(a.big) ||
+      b.count - a.count ||
+      a.name.localeCompare(b.name),
+  );
+}
+
+function PrizeTally({ awards }: { awards: AwardView[] }) {
+  if (!awards.length) return <>No prizes yet</>;
+  return (
+    <Box
+      component="span"
+      sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mt: 0.75 }}
+    >
+      {tallyPrizes(awards).map((prize) => (
+        <Chip
+          key={`${prize.big}:${prize.name}`}
+          size="small"
+          variant={prize.big ? 'filled' : 'outlined'}
+          label={`${prize.big ? '🏆 ' : ''}${prize.count > 1 ? `${prize.count}× ` : ''}${prize.name}`}
+          sx={
+            prize.big
+              ? { bgcolor: '#a82026', color: 'common.white', fontWeight: 700 }
+              : { borderColor: '#d4af5a', bgcolor: '#faf5e8', fontWeight: 600 }
+          }
+        />
+      ))}
+    </Box>
+  );
+}
 
 export function PlayersPanel({ view }: { view: RoomView }) {
   const activeId = view.round?.activePlayerId;
@@ -11,26 +68,48 @@ export function PlayersPanel({ view }: { view: RoomView }) {
   });
   return (
     <Box>
-      <Typography variant="h6" component="h2">Players</Typography>
+      <Typography variant="h6" component="h2">
+        Players
+      </Typography>
       <List dense>
         {players.map((player) => {
           const prizes = view.awards.filter((a) => a.playerId === player.id);
           return (
             <ListItem
               key={player.id}
-              sx={{ borderLeft: 4, borderColor: player.id === activeId ? 'secondary.main' : 'transparent' }}
+              sx={{
+                borderLeft: 4,
+                borderColor:
+                  player.id === activeId ? 'secondary.main' : 'transparent',
+              }}
             >
               <ListItemText
                 primary={
-                  <Box component="span" sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                    <span>{player.nickname}{player.id === view.you.playerId ? ' (you)' : ''}</span>
-                    {player.id === activeId && <Chip size="small" color="secondary" label="Turn" />}
+                  <Box
+                    component="span"
+                    sx={{
+                      display: 'flex',
+                      gap: 1,
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <span>
+                      {player.nickname}
+                      {player.id === view.you.playerId ? ' (you)' : ''}
+                    </span>
+                    {player.id === activeId && (
+                      <Chip size="small" color="secondary" label="Turn" />
+                    )}
                     {!player.connected && <Chip size="small" label="Offline" />}
                     {player.waiting && <Chip size="small" label="Next round" />}
-                    {player.isAdmin && <Chip size="small" variant="outlined" label="Host" />}
+                    {player.isAdmin && (
+                      <Chip size="small" variant="outlined" label="Host" />
+                    )}
                   </Box>
                 }
-                secondary={prizes.length ? prizes.map((p) => p.prizeName).join(', ') : 'No prizes yet'}
+                secondary={<PrizeTally awards={prizes} />}
+                slotProps={{ secondary: { component: 'div' } }}
               />
             </ListItem>
           );
