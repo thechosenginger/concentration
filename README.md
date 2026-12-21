@@ -100,15 +100,22 @@ which can take a minute.
 
 ### Adding puzzles
 
-Puzzles are bundled in code. Add the image to
-`apps/ui/src/assets/images/common/Puzzles/` with an opaque name such as
-`puzzle-13.png` (file names must not reveal the answer), then add an entry with
-its accepted answers to [`libs/engine/src/lib/catalog.ts`](./libs/engine/src/lib/catalog.ts).
-Answers ignore capitalization, spaces, and punctuation; list any alternative
-wordings explicitly.
+Puzzles are bundled in code. Each image is drawn by
+[`tools/puzzles/draw_puzzles.py`](./tools/puzzles/draw_puzzles.py) at 1200x1000
+(the board's 6:5 shape) in a shared style: cream card, gold border, Anton and
+Montserrat fonts. To add or change one:
 
-Default prizes, the big prize, and the placeholder mystery modifiers are in the
-same file. Hosts can change prizes and modifiers for their room in the app.
+1. Add a drawing function to the script and list it in `ALL`, then run
+   `pip install pillow && python3 tools/puzzles/draw_puzzles.py`. It writes
+   `apps/ui/src/assets/images/common/Puzzles/puzzle-NN.png`; numbered names keep
+   the answer out of the file name.
+2. Add an entry with its accepted answers to
+   [`libs/engine/src/lib/catalog.ts`](./libs/engine/src/lib/catalog.ts).
+   Answers ignore capitalization, spaces, and punctuation, so list only genuinely
+   different wordings (for example "Santa is coming to town").
+
+You can also drop in an image made elsewhere, as long as it is 1200x1000 PNG
+with an opaque name; the catalog tests check the size.
 
 ## Hosting on Heroku with MongoDB Atlas
 

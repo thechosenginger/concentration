@@ -1,6 +1,6 @@
-import { existsSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
-import { CARD_CATALOG, CARD_BACK_IMAGE } from '@concentration/contracts';
+import { CARD_CATALOG, CARD_BACK_IMAGE, normalizeAnswer } from '@concentration/contracts';
 import { PUZZLES } from './catalog';
 
 const assetRoot = join(__dirname, '../../../../apps/ui/src');
@@ -17,6 +17,26 @@ describe('catalog', () => {
   it('does not reveal answers in puzzle image names', () => {
     for (const puzzle of PUZZLES) {
       expect(puzzle.image).toMatch(/\/puzzle-\d+\.png$/);
+    }
+  });
+
+  it('has 20 puzzles with unique ids, images and answers', () => {
+    expect(PUZZLES).toHaveLength(20);
+    expect(new Set(PUZZLES.map((p) => p.id)).size).toBe(PUZZLES.length);
+    expect(new Set(PUZZLES.map((p) => p.image)).size).toBe(PUZZLES.length);
+    for (const puzzle of PUZZLES) {
+      expect(puzzle.answers.length).toBeGreaterThan(0);
+      const normalized = puzzle.answers.map(normalizeAnswer);
+      expect(new Set(normalized).size).toBe(normalized.length); // no duplicate alternatives
+    }
+  });
+
+  it('draws every puzzle at full size in the board\'s 6:5 shape', () => {
+    for (const puzzle of PUZZLES) {
+      const png = readFileSync(join(assetRoot, puzzle.image));
+      const width = png.readUInt32BE(16);
+      const height = png.readUInt32BE(20);
+      expect({ image: puzzle.image, width, height }).toEqual({ image: puzzle.image, width: 1200, height: 1000 });
     }
   });
 });

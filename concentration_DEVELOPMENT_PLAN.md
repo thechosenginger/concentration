@@ -287,6 +287,10 @@ refreshes and supported interruptions without losing prizes or board state.
   Mrs. Claus, Nutcracker, Polar Bear, Rudolph, Santa Claus, Snowy Owl); saved
   boards with retired cards get new characters on restart, pairs intact.
 - [x] Document running and testing locally, including on phones over Wi-Fi.
+- [x] Redraw the 12 puzzles at 1200x1000 in one style (script in tools/puzzles).
+- [x] Add 8 Christmas puzzles: Snowfall, Christmas tree, Jingle all the way, White
+  Christmas, Santa Claus is coming to town, Under the mistletoe, Up on the
+  housetop, Stocking stuffer.
 
 ## Resolved decisions
 

@@ -22,6 +22,25 @@ export const PUZZLES: readonly PuzzleDefinition[] = [
   { id: 'try-to-understand', title: 'Try to understand', image: `${puzzles}/puzzle-10.png`, answers: ['Try to understand'] },
   { id: 'tuna-fish', title: 'Tuna fish', image: `${puzzles}/puzzle-11.png`, answers: ['Tuna fish'] },
   { id: 'wake-up', title: 'Wake up', image: `${puzzles}/puzzle-12.png`, answers: ['Wake up'] },
+  // Christmas
+  { id: 'snowfall', title: 'Snowfall', image: `${puzzles}/puzzle-13.png`, answers: ['Snowfall', 'Falling snow'] },
+  { id: 'christmas-tree', title: 'Christmas tree', image: `${puzzles}/puzzle-14.png`, answers: ['Christmas tree'] },
+  { id: 'jingle-all-the-way', title: 'Jingle all the way', image: `${puzzles}/puzzle-15.png`, answers: ['Jingle all the way'] },
+  { id: 'white-christmas', title: 'White Christmas', image: `${puzzles}/puzzle-16.png`, answers: ['White Christmas'] },
+  {
+    id: 'santa-coming-to-town',
+    title: 'Santa Claus is coming to town',
+    image: `${puzzles}/puzzle-17.png`,
+    answers: ['Santa Claus is coming to town', 'Santa is coming to town', "Santa Claus is comin' to town", 'Santa coming to town'],
+  },
+  { id: 'under-the-mistletoe', title: 'Under the mistletoe', image: `${puzzles}/puzzle-18.png`, answers: ['Under the mistletoe', 'Me under the mistletoe'] },
+  { id: 'up-on-the-housetop', title: 'Up on the housetop', image: `${puzzles}/puzzle-19.png`, answers: ['Up on the housetop'] },
+  {
+    id: 'stocking-stuffer',
+    title: 'Stocking stuffer',
+    image: `${puzzles}/puzzle-20.png`,
+    answers: ['Stocking stuffer', 'Stocking stuffers', 'Stuff in the stocking', 'Stuff in stocking'],
+  },
 ];
 
 export function findPuzzle(id: string): PuzzleDefinition | undefined {
