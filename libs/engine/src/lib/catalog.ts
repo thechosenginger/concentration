@@ -159,9 +159,10 @@ export function findPuzzle(id: string): PuzzleDefinition | undefined {
 
 /** Prizes for one round; the pool refills at the start of every round. 12 pairs, so 12 prizes. */
 export const DEFAULT_PRIZES = [
-  { name: 'Gift card', quantity: 2 },
+  { name: 'Gift card', quantity: 1 },
   { name: 'Grab a gift', quantity: 1 },
-  { name: 'Lotto ticket', quantity: 4 },
+  { name: 'Lotto ticket', quantity: 3 },
+  { name: 'You won a Sweet Treat', quantity: 2 },
   { name: '$2 cash', quantity: 5 },
 ];
 
