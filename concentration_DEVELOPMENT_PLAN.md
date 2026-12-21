@@ -293,6 +293,9 @@ refreshes and supported interruptions without losing prizes or board state.
   housetop, Stocking stuffer.
 - [x] Fix laptops stuck on "Connecting" where WebSockets are blocked (poll first, then upgrade).
 - [x] Replace the busy number tiles with plain red/green tiles and white numbers (tools/tiles).
+- [x] Festive theme (red/green/gold, Montserrat headings), bold turn banner with
+  chime (mutable per device), red countdown in the last 5 seconds, board sized to
+  fit laptop screens, auto-reload after a deploy, and confetti for the winner.
 
 ## Resolved decisions
 

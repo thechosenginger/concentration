@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
+import { reloadIfNewBuild } from './newBuild';
 import {
   AdminRoomView,
   ClientToServerEvents,
@@ -28,7 +29,10 @@ function commandId() {
 export interface RoomConnection {
   view: RoomView | AdminRoomView | null;
   status: ConnectionStatus;
-  send: (command: Command, options?: { expectedVersion?: number }) => Promise<CommandResult>;
+  send: (
+    command: Command,
+    options?: { expectedVersion?: number },
+  ) => Promise<CommandResult>;
   /** Server-synchronized epoch ms. */
   serverNow: () => number;
   /** Reconnects after this tab was replaced by another. */
@@ -60,9 +64,18 @@ export function useRoom(code: string, token: string | null): RoomConnection {
     setStatus('connecting');
     const socket: GameSocket = io(socketOptions(code, token));
     socketRef.current = socket;
-    socket.on('connect', () => setStatus('connected'));
+    let connectedBefore = false;
+    socket.on('connect', () => {
+      setStatus('connected');
+      // A reconnect usually means the server restarted, often for a deploy.
+      if (connectedBefore) void reloadIfNewBuild();
+      connectedBefore = true;
+    });
     socket.on('disconnect', (reason) => {
-      if (reason !== 'io server disconnect' && reason !== 'io client disconnect') {
+      if (
+        reason !== 'io server disconnect' &&
+        reason !== 'io client disconnect'
+      ) {
         setStatus('reconnecting');
       }
     });
@@ -96,9 +109,16 @@ export function useRoom(code: string, token: string | null): RoomConnection {
       try {
         return await socket
           .timeout(10_000)
-          .emitWithAck('command', { commandId: commandId(), command, ...options });
+          .emitWithAck('command', {
+            commandId: commandId(),
+            command,
+            ...options,
+          });
       } catch {
-        return { ok: false as const, error: 'The server did not respond. Please try again.' };
+        return {
+          ok: false as const,
+          error: 'The server did not respond. Please try again.',
+        };
       }
     },
     [],

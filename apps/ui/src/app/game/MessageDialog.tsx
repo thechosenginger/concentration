@@ -8,11 +8,9 @@ import {
 } from '@mui/material';
 import { MessageView } from '@concentration/contracts';
 
-// The board's palette (see tools/tiles/draw_tiles.py).
-const RED = '#a82026';
-const GREEN = '#1c623c';
-const GOLD = '#d4af5a';
-const CREAM = '#faf5e8';
+import { FESTIVE } from '../../theme';
+
+const { red: RED, green: GREEN, gold: GOLD, cream: CREAM } = FESTIVE;
 
 interface MessageDialogProps {
   message: MessageView;

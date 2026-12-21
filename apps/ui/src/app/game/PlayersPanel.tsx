@@ -7,6 +7,7 @@ import {
   Typography,
 } from '@mui/material';
 import { AwardView, RoomView } from '@concentration/contracts';
+import { FESTIVE } from '../../theme';
 
 /** A player's prizes grouped by name, the big prize first, then the most-won. */
 export function tallyPrizes(
@@ -49,8 +50,12 @@ function PrizeTally({ awards }: { awards: AwardView[] }) {
           label={`${prize.big ? '🏆 ' : ''}${prize.count > 1 ? `${prize.count}× ` : ''}${prize.name}`}
           sx={
             prize.big
-              ? { bgcolor: '#a82026', color: 'common.white', fontWeight: 700 }
-              : { borderColor: '#d4af5a', bgcolor: '#faf5e8', fontWeight: 600 }
+              ? { bgcolor: FESTIVE.red, color: 'common.white', fontWeight: 700 }
+              : {
+                  borderColor: FESTIVE.gold,
+                  bgcolor: FESTIVE.cream,
+                  fontWeight: 600,
+                }
           }
         />
       ))}

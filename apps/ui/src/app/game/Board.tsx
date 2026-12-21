@@ -36,7 +36,7 @@ export function Board({
       sx={{
         display: 'grid',
         gridTemplateColumns: `repeat(${COLUMNS}, 1fr)`,
-        width: 'min(100%, 75vh * 1.2)',
+        width: { xs: 'min(100%, 75vh * 1.2)', md: '100%' },
         aspectRatio: '6 / 5',
         mx: 'auto',
         borderRadius: 2,
