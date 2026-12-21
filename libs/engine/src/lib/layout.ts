@@ -14,6 +14,20 @@ export function randomLayout(random: () => number): BoardLayout {
   return shuffle(random, [...cards, ...cards, null]);
 }
 
+/**
+ * Swaps cards that are no longer in the catalog (rooms saved before the card
+ * art changed) for unused ones, keeping each pair together.
+ */
+export function replaceRetiredCards(ids: (string | null)[], random: () => number): (string | null)[] {
+  const retired = [...new Set(ids.filter((id): id is string => id !== null && !findCard(id)))];
+  if (retired.length === 0) return ids;
+  const kept = new Set(ids.filter((id): id is string => id !== null && !!findCard(id)));
+  const spare = shuffle(random, CARD_CATALOG.map((card) => card.id).filter((id) => !kept.has(id)));
+  if (spare.length < retired.length) return ids;
+  const replacement = new Map(retired.map((id, i) => [id, spare[i]]));
+  return ids.map((id) => (id !== null ? (replacement.get(id) ?? id) : null));
+}
+
 export function mysteryIndex(layout: BoardLayout): number {
   return layout.indexOf(null);
 }

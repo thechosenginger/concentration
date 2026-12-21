@@ -282,6 +282,11 @@ refreshes and supported interruptions without losing prizes or board state.
   by quantity, and default prizes are Gift card x2, Grab a gift x1, Lotto ticket x4,
   $2 cash x5. The default big prize is "Big Prize".
 - [x] Show a plain match (no "No prize left") once a round's prizes run out.
+- [x] Replace the character art with 13 distinct cards (Friendly Yeti, Frosty
+  Snowman, Gingerbread Man, Holiday Mouse, Holiday Penguin, Jack Frost, Jolly Elf,
+  Mrs. Claus, Nutcracker, Polar Bear, Rudolph, Santa Claus, Snowy Owl); saved
+  boards with retired cards get new characters on restart, pairs intact.
+- [x] Document running and testing locally, including on phones over Wi-Fi.
 
 ## Resolved decisions
 

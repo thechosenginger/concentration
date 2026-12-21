@@ -21,7 +21,7 @@ import {
   PUZZLES,
   findPuzzle,
 } from './catalog';
-import { mysteryIndex, randomLayout, validateLayout } from './layout';
+import { mysteryIndex, randomLayout, replaceRetiredCards, validateLayout } from './layout';
 import { pick, shuffle } from './random';
 import {
   Actor,
@@ -804,6 +804,12 @@ function newTurnOrder(state: GameState, ctx: EngineContext): string[] {
 export function recoverAfterRestart(state: GameState, ctx: EngineContext): GameState {
   const draft = structuredClone(state);
   for (const player of draft.players) player.connected = false;
+  // Boards saved with retired card art get current characters, pairs intact.
+  draft.config.layout = replaceRetiredCards(draft.config.layout, ctx.random);
+  if (draft.round) {
+    const cards = replaceRetiredCards(draft.round.squares.map((sq) => sq.cardId), ctx.random);
+    draft.round.squares.forEach((sq, i) => (sq.cardId = cards[i]));
+  }
   if (isRoundActive(draft) && !draft.paused) {
     pauseRoom(draft, 'notEnoughPlayers', ctx);
   }

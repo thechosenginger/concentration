@@ -23,21 +23,69 @@ them, applies them in order per room, saves the result, and sends each
 connection a snapshot filtered for its role. Players never receive hidden card
 positions or puzzle answers. Lint rules prevent the UI from importing the engine.
 
-## Development
+## Running locally
 
-Requires Node.js 24.9 or later.
+You can play a complete game on your own computer, without Heroku or MongoDB.
+
+### 1. One-time setup
+
+Requires Node.js 24.9 or later. With [nvm](https://github.com/nvm-sh/nvm):
 
 ```sh
-npm install
-npm run dev        # API on :3001 and UI on http://localhost:3000
+nvm install 24
+nvm use 24
+node -v            # v24.9 or later
+npm ci             # installs exactly what package-lock.json lists
 ```
 
-Without `MONGODB_URI`, rooms are stored in memory and are lost on restart.
-To use MongoDB locally, set `MONGODB_URI` (and optionally `MONGODB_DB`) before
-starting the API.
+### 2. Start the app
 
-To test with several players on one computer, use different browser profiles
-(or `localhost` and `127.0.0.1`), because each browser keeps one session per room.
+```sh
+npm run dev
+```
+
+This starts the API on port 3001 and the UI on <http://localhost:3000>, and
+reloads when you edit code. Wait for `Application is running on port 3001`,
+then open <http://localhost:3000>. Press Ctrl+C to stop.
+
+Without `MONGODB_URI`, rooms are kept in memory (the log warns about this), so
+they disappear when the server restarts. That is fine for testing. To test
+against a real database, start it with
+`MONGODB_URI='mongodb+srv://...' MONGODB_DB=concentration-dev npm run dev`.
+Use a different `MONGODB_DB` from production so test rooms stay separate.
+
+### 3. Play a test game on one computer
+
+1. At <http://localhost:3000>, click **Create a room**. You're now the host.
+2. On the **Players** tab, copy the **Player invite link**.
+3. Each player needs their own browser session, because a browser keeps one
+   identity per room. Open the invite link in a **private/incognito window**, a
+   different browser, or a different browser profile, and enter a nickname.
+   Opening it at `127.0.0.1:3000` instead of `localhost:3000` also counts as a
+   separate browser.
+4. With two players connected, start the round from the host page.
+
+### 4. Test on phones and tablets (same Wi-Fi)
+
+The dev server only accepts connections from your own computer, so build the
+app and run the production server locally instead. It serves the game on port
+3001 to your whole network, still with in-memory rooms:
+
+```sh
+npm run build
+npm start
+```
+
+Find your computer's local IP address (on a Mac:
+`ipconfig getifaddr en0`, for example `192.168.1.23`) and open
+`http://192.168.1.23:3001` on each phone. On the computer itself, use
+<http://localhost:3001>. If phones can't connect, allow incoming connections for
+Node in your firewall settings. The host page's **Copy** buttons need HTTPS, so
+on a phone, select and copy the invite link by hand.
+
+Rebuild (`npm run build`) after changing code; `npm start` does not reload.
+
+### Tests and checks
 
 ```sh
 npm test                      # unit and integration tests
@@ -46,6 +94,9 @@ npx nx e2e ui-e2e             # Cypress smoke test
 npx nx e2e api-e2e            # starts the built API and calls it over HTTP
 npm run build                 # production build of api and ui into dist/
 ```
+
+The MongoDB tests download a test copy of MongoDB the first time they run,
+which can take a minute.
 
 ### Adding puzzles
 

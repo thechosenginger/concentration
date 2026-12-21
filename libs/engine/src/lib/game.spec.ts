@@ -1,4 +1,5 @@
 import {
+  CARD_CATALOG,
   MESSAGE_AUTO_DISMISS_MS,
   PICK_MS,
   RESOLVE_PAIR_MS,
@@ -13,8 +14,10 @@ import {
   applyTimeout,
   createGame,
   nextDeadline,
+  recoverAfterRestart,
   setConnected,
 } from './game';
+import { validateLayout } from './layout';
 import { projectView } from './projection';
 import { Actor, EngineContext, EngineResult, GameState } from './types';
 
@@ -478,5 +481,45 @@ describe('projection', () => {
 
     const adminView = projectView(state, ADMIN, 1, ctx.now);
     expect('admin' in adminView && adminView.admin.roundLayout).toHaveLength(25);
+  });
+});
+
+describe('card art', () => {
+  it('uses 13 distinct characters, so no two pairs look alike', () => {
+    expect(new Set(CARD_CATALOG.map((c) => c.image)).size).toBe(13);
+  });
+
+  it('gives boards saved with retired cards current characters, keeping pairs and the mystery square', () => {
+    const { ctx, state: start } = setup();
+    const saved = structuredClone(start);
+    const oldIds = new Map<string, string>();
+    const retire = (id: string | null) => {
+      if (id === null) return null;
+      if (!oldIds.has(id)) oldIds.set(id, `old-${oldIds.size + 1}`);
+      return oldIds.get(id) as string;
+    };
+    saved.config.layout = saved.config.layout.map(retire);
+    saved.round?.squares.forEach((sq) => (sq.cardId = retire(sq.cardId)));
+    expect(validateLayout(saved.config.layout).length).toBeGreaterThan(0);
+
+    const recovered = recoverAfterRestart(saved, ctx);
+    expect(validateLayout(recovered.config.layout)).toEqual([]);
+    const roundCards = recovered.round?.squares.map((sq) => sq.cardId) ?? [];
+    expect(validateLayout(roundCards)).toEqual([]);
+    // Same shape: squares that were a pair are still a pair, and the mystery square stays put.
+    const before = saved.round?.squares.map((sq) => sq.cardId) ?? [];
+    for (let i = 0; i < before.length; i++) {
+      for (let j = i + 1; j < before.length; j++) {
+        expect(roundCards[i] === roundCards[j]).toBe(before[i] === before[j]);
+      }
+    }
+    expect(roundCards.indexOf(null)).toBe(before.indexOf(null));
+  });
+
+  it('leaves boards with current cards alone', () => {
+    const { ctx, state } = setup();
+    const recovered = recoverAfterRestart(state, ctx);
+    expect(recovered.config.layout).toEqual(state.config.layout);
+    expect(recovered.round?.squares).toEqual(state.round?.squares);
   });
 });

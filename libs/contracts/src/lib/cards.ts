@@ -5,23 +5,25 @@ export interface CardDefinition {
 
 const christmas = '/assets/images/common/Christmas';
 
-/** Public catalog of card faces. A card's position on the board is secret. */
+/**
+ * Public catalog of card faces: 13 distinct characters, so the 12 pairs on a
+ * board never look alike. A card's position on the board is secret.
+ */
 export const CARD_CATALOG: readonly CardDefinition[] = [
-  ...[1, 2, 3, 4, 5, 6].map((n) => ({
-    id: `santa-${n}`,
-    image: `${christmas}/Santa/Santa_${n}.png`,
-  })),
-  ...[1, 2, 3, 4, 5].map((n) => ({
-    id: `elf-${n}`,
-    image: `${christmas}/Elf/Elf_${n}.png`,
-  })),
-  ...[1, 2, 3, 4].map((n) => ({
-    id: `penguin-${n}`,
-    image: `${christmas}/Penguin/Pengu_${n}.png`,
-  })),
-  { id: 'reindeer-1', image: `${christmas}/Reindeer/Reindeer_1.png` },
-  { id: 'snowman-1', image: `${christmas}/Snowman/Snowman_1.png` },
-];
+  'friendly-yeti',
+  'frosty-snowman',
+  'gingerbread-man',
+  'holiday-mouse',
+  'holiday-penguin',
+  'jack-frost',
+  'jolly-elf',
+  'mrs-claus',
+  'nutcracker',
+  'polar-bear',
+  'rudolph',
+  'santa-claus',
+  'snowy-owl',
+].map((id) => ({ id, image: `${christmas}/Characters/${id}.jpg` }));
 
 export const CARD_BACK_IMAGE = `${christmas}/Christmas_Back.png`;
 
