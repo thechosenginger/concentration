@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import { cacheControlFor } from './app/cache-control';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { existsSync } from 'fs';
@@ -17,7 +18,10 @@ async function bootstrap() {
     app.set('trust proxy', 1);
     app.use((req: Request, res: Response, next: NextFunction) => {
       if (req.headers['x-forwarded-proto'] === 'http') {
-        return res.redirect(301, `https://${req.headers.host}${req.originalUrl}`);
+        return res.redirect(
+          301,
+          `https://${req.headers.host}${req.originalUrl}`,
+        );
       }
       next();
     });
@@ -27,9 +31,14 @@ async function bootstrap() {
   const uiDir = process.env['UI_DIST'] ?? join(__dirname, '../ui');
   const indexHtml = join(uiDir, 'index.html');
   if (existsSync(indexHtml)) {
-    app.useStaticAssets(uiDir, { index: false, maxAge: production ? '7d' : 0 });
+    app.useStaticAssets(uiDir, {
+      index: false,
+      setHeaders: (res, path) =>
+        res.setHeader('Cache-Control', cacheControlFor(path, production)),
+    });
     app.use((req: Request, res: Response, next: NextFunction) => {
-      if (req.method !== 'GET' || /^\/(api|socket\.io)(\/|$)/.test(req.path)) return next();
+      if (req.method !== 'GET' || /^\/(api|socket\.io)(\/|$)/.test(req.path))
+        return next();
       res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(indexHtml);
     });
