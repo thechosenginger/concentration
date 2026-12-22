@@ -3,8 +3,13 @@ import { Alert, Box, Snackbar } from '@mui/material';
 import { Command, isAdminView } from '@concentration/contracts';
 import { AdminPanel } from '../admin/AdminPanel';
 import { GameScreen } from '../game/GameScreen';
+import { GameErrorBoundary } from '../game/GameErrorBoundary';
 import { navigate } from '../lib/routing';
-import { clearSession, consumeFragmentToken, loadSession } from '../lib/session';
+import {
+  clearSession,
+  consumeFragmentToken,
+  loadSession,
+} from '../lib/session';
 import { useRoom } from '../lib/useRoom';
 import { ConnectionGate } from './ConnectionGate';
 
@@ -20,7 +25,10 @@ export function AdminPage({ code }: { code: string }) {
   if (!token) {
     return (
       <Box sx={{ maxWidth: 520, mx: 'auto', p: 2 }}>
-        <Alert severity="error">This device doesn't have the host link for room {code}. Open the private host link to manage this room.</Alert>
+        <Alert severity="error">
+          This device doesn't have the host link for room {code}. Open the
+          private host link to manage this room.
+        </Alert>
       </Box>
     );
   }
@@ -40,23 +48,31 @@ export function AdminPage({ code }: { code: string }) {
   return (
     <ConnectionGate connection={connection} onForget={forget}>
       {view && isAdminView(view) && (
-        <GameScreen
-          connection={connection}
-          view={view}
-          showSpoilers={showSpoilers}
-          sidebar={
-            <AdminPanel
-              view={view}
-              adminToken={token}
-              run={run}
-              showSpoilers={showSpoilers}
-              setShowSpoilers={setShowSpoilers}
-            />
-          }
-        />
+        <GameErrorBoundary>
+          <GameScreen
+            connection={connection}
+            view={view}
+            showSpoilers={showSpoilers}
+            sidebar={
+              <AdminPanel
+                view={view}
+                adminToken={token}
+                run={run}
+                showSpoilers={showSpoilers}
+                setShowSpoilers={setShowSpoilers}
+              />
+            }
+          />
+        </GameErrorBoundary>
       )}
-      <Snackbar open={!!error} autoHideDuration={5000} onClose={() => setError(null)}>
-        <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>
+      <Snackbar
+        open={!!error}
+        autoHideDuration={5000}
+        onClose={() => setError(null)}
+      >
+        <Alert severity="error" onClose={() => setError(null)}>
+          {error}
+        </Alert>
       </Snackbar>
     </ConnectionGate>
   );

@@ -1,12 +1,6 @@
-import { ReactNode } from 'react';
-import { Box, Typography, keyframes } from '@mui/material';
+import { ReactNode, useEffect, useRef } from 'react';
+import { Box, Typography } from '@mui/material';
 import { FESTIVE } from '../../theme';
-
-const pop = keyframes`
-  0% { transform: scale(0.96); }
-  60% { transform: scale(1.02); }
-  100% { transform: scale(1); }
-`;
 
 interface TurnBannerProps {
   /** True when it is the viewer's turn. */
@@ -17,11 +11,41 @@ interface TurnBannerProps {
   action?: ReactNode;
 }
 
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
 /** A bold banner saying whose turn it is, hard to miss during a video call. */
 export function TurnBanner({ mine, title, detail, action }: TurnBannerProps) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  // A small "pop" when the turn becomes yours. Uses the browser's animation API
+  // rather than CSS keyframes, which the styled-components engine rejects in sx.
+  useEffect(() => {
+    const el = ref.current;
+    if (
+      !mine ||
+      !el ||
+      typeof el.animate !== 'function' ||
+      prefersReducedMotion()
+    )
+      return;
+    el.animate(
+      [
+        { transform: 'scale(0.96)' },
+        { transform: 'scale(1.02)' },
+        { transform: 'scale(1)' },
+      ],
+      { duration: 400, easing: 'ease-out' },
+    );
+  }, [mine, title]);
+
   return (
     <Box
-      key={`${mine}-${title}`}
+      ref={ref}
       sx={{
         borderRadius: 3,
         px: 2,
@@ -34,8 +58,6 @@ export function TurnBanner({ mine, title, detail, action }: TurnBannerProps) {
         alignItems: 'center',
         flexWrap: 'wrap',
         gap: { xs: 1, sm: 2 },
-        animation: mine ? `${pop} 400ms ease-out` : undefined,
-        '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
       }}
     >
       <Box sx={{ flex: 1, minWidth: 0 }}>
