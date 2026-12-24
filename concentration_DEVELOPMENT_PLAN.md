@@ -280,7 +280,7 @@ refreshes and supported interruptions without losing prizes or board state.
 - [x] Hide the countdown bar while a mismatched pair is shown.
 - [x] Make prize amounts per round: the pool refills each round, draws are weighted
   by quantity, and default prizes are Gift card x1, Grab a gift x2, Lotto ticket x3,
-  Sweet Treat x2, Cash x4. The default big prize is "Big Prize".
+  Sweet Reward x2, $5 Cash x4 (a player's cash adds up in their prize list). The default big prize is "Big Prize".
 - [x] Show a plain match (no "No prize left") once a round's prizes run out.
 - [x] Replace the character art with 13 distinct cards (Friendly Yeti, Frosty
   Snowman, Gingerbread Man, Holiday Mouse, Holiday Penguin, Jack Frost, Jolly Elf,

@@ -9,6 +9,30 @@ import {
 import { AwardView, RoomView } from '@concentration/contracts';
 import { FESTIVE } from '../../theme';
 
+/** The dollar amount in a prize name like "$5 Cash", or null for other prizes. */
+export function cashAmount(prizeName: string): number | null {
+  const match = /^\$(\d+(?:\.\d{1,2})?)\s+cash$/i.exec(prizeName.trim());
+  return match ? Number(match[1]) : null;
+}
+
+function formatDollars(amount: number): string {
+  return `$${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;
+}
+
+/** What a prize chip says: cash adds up ("$15 Cash"), other prizes show a count ("2× Lotto ticket"). */
+export function prizeLabel(prize: {
+  name: string;
+  count: number;
+  big: boolean;
+}): string {
+  const cash = cashAmount(prize.name);
+  const text =
+    cash !== null
+      ? `${formatDollars(cash * prize.count)} Cash`
+      : `${prize.count > 1 ? `${prize.count}× ` : ''}${prize.name}`;
+  return `${prize.big ? '🏆 ' : ''}${text}`;
+}
+
 /** A player's prizes grouped by name, the big prize first, then the most-won. */
 export function tallyPrizes(
   awards: AwardView[],
@@ -47,7 +71,7 @@ function PrizeTally({ awards }: { awards: AwardView[] }) {
           key={`${prize.big}:${prize.name}`}
           size="small"
           variant={prize.big ? 'filled' : 'outlined'}
-          label={`${prize.big ? '🏆 ' : ''}${prize.count > 1 ? `${prize.count}× ` : ''}${prize.name}`}
+          label={prizeLabel(prize)}
           sx={
             prize.big
               ? { bgcolor: FESTIVE.red, color: 'common.white', fontWeight: 700 }

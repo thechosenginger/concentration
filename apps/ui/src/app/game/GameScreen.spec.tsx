@@ -242,7 +242,7 @@ describe('GameScreen', () => {
     const message = {
       kind: 'prize' as const,
       playerId: 'ann',
-      prizeName: 'Cash',
+      prizeName: '$5 Cash',
     };
     render(
       <GameScreen
